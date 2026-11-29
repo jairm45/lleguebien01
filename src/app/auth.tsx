@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -104,29 +106,15 @@ export default function AuthScreen() {
     }
   };
 
-  const renderPinBoxes = () => {
-    return Array.from({ length: longitudPin }).map((_, index) => {
-      const isFilled = pin.length > index;
-      return (
-        <View
-          key={index}
-          style={[styles.pinBox, isFilled && styles.pinBoxFilled]}
-        >
-          {isFilled && <View style={styles.pinDot} />}
-        </View>
-      );
-    });
-  };
-
   return (
-    <View style={[styles.container, { paddingBottom: margen.bottom }]}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
 
       <View style={[styles.franjaSuperior, { height: margen.top }]} />
       <ScrollView
         bounces={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: margen.bottom }]}
       >
         <View style={styles.header}>
           <View style={styles.logoContainer}>
@@ -172,17 +160,19 @@ export default function AuthScreen() {
           ) : (
             <>
               <Text style={styles.label}>PIN de {longitudPin} dígitos</Text>
-              <View style={styles.pinContainer}>{renderPinBoxes()}</View>
-
-              <TextInput
-                style={{ height: 0, width: 0, position: "absolute" }}
-                accessibilityLabel="PIN de seis dígitos"
-                value={pin}
-                onChangeText={setPin}
-                keyboardType="number-pad"
-                maxLength={longitudPin}
-                autoFocus
-              />
+              <View style={styles.inputContainer}>
+                <TextInput
+                  style={[styles.input, styles.pinInput]}
+                  accessibilityLabel="PIN de seis dígitos"
+                  secureTextEntry
+                  value={pin}
+                  onChangeText={(valor) => setPin(valor.replace(/[^0-9]/g, ""))}
+                  keyboardType="number-pad"
+                  maxLength={longitudPin}
+                  autoFocus
+                  editable={!cargando}
+                />
+              </View>
 
               <TouchableOpacity
                 style={styles.button}
@@ -216,6 +206,6 @@ export default function AuthScreen() {
           )}
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

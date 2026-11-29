@@ -25,16 +25,16 @@ export const styles = StyleSheet.create({
     elevation: 7,
   },
   iconButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#F0F3FA",
     alignItems: "center",
     justifyContent: "center",
   },
   searchInput: {
     flex: 1,
-    height: 34,
+    minHeight: 48,
     fontSize: 13,
     color: "#1A1E3C",
     paddingHorizontal: 4,
@@ -51,6 +51,7 @@ export const styles = StyleSheet.create({
     elevation: 8,
   },
   resultRow: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -89,15 +90,17 @@ export const styles = StyleSheet.create({
   },
   emptySearchText: {
     fontSize: 12,
-    color: "#73799D",
+    color: "#45445A",
     textAlign: "center",
   },
+  retrySearch: { minHeight: 48, alignItems: "center", justifyContent: "center" },
+  retrySearchText: { color: "#1A1E3C", fontWeight: "700" },
   recenterButton: {
     position: "absolute",
     right: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
@@ -152,6 +155,7 @@ export const styles = StyleSheet.create({
   },
   chipsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     marginBottom: 8,
   },
@@ -175,7 +179,7 @@ export const styles = StyleSheet.create({
     color: "#45445A",
   },
   chipTextActive: {
-    color: "#1ABC9C",
+    color: "#075D51",
   },
   inputContainer: {
     backgroundColor: "#F8F9FA",

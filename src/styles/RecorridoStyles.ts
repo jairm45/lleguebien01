@@ -29,7 +29,8 @@ export const styles = StyleSheet.create({
   },
   recentrar: {
     position: "absolute", right: 16, backgroundColor: "#1A1E3C",
-    borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, zIndex: 21,
+    minHeight: 48, justifyContent: "center", borderRadius: 18,
+    paddingHorizontal: 16, paddingVertical: 10, zIndex: 21,
   },
   topInfo: {
     flex: 1,
@@ -60,8 +61,9 @@ export const styles = StyleSheet.create({
   liveText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#1ABC9C",
+    color: "#1A1E3C",
   },
+  gpsInactivo: { backgroundColor: "#73799D" },
   recorridoText: {
     fontSize: 12,
     fontWeight: "600",
@@ -113,7 +115,7 @@ export const styles = StyleSheet.create({
     position: "absolute",
     left: 16,
     right: 16,
-    zIndex: 10,
+    zIndex: 22,
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 18,
@@ -123,23 +125,9 @@ export const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 7,
   },
-  bottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#E8F8F5",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  liveBadgeText: {
-    color: "#1ABC9C",
-    fontSize: 12,
+  estadoEnvio: {
+    color: "#1A1E3C",
+    fontSize: 13,
     fontWeight: "700",
   },
   bottomText: {
@@ -150,22 +138,27 @@ export const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
-    gap: 10,
+    flexWrap: "wrap",
+    gap: 16,
     marginTop: 14,
   },
   emergencyButton: {
-    flex: 1,
-    height: 54,
+    flexGrow: 1,
+    flexBasis: 120,
+    minHeight: 54,
+    padding: 10,
     borderRadius: 14,
-    backgroundColor: "#E5484D",
+    backgroundColor: "#B83136",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   arrivedButton: {
-    flex: 1,
-    height: 54,
+    flexGrow: 1,
+    flexBasis: 120,
+    minHeight: 54,
+    padding: 10,
     borderRadius: 14,
     backgroundColor: "#1ABC9C",
     flexDirection: "row",
@@ -174,10 +167,12 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   buttonText: {
+    flexShrink: 1,
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "700",
   },
+  arrivedText: { color: "#1A1E3C" },
   marker: {
     width: 36,
     height: 36,

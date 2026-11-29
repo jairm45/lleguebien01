@@ -105,7 +105,7 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   buttonText: {
-    color: "#FFFFFF",
+    color: "#1A1E3C",
     fontSize: 16,
     fontWeight: "700",
   },

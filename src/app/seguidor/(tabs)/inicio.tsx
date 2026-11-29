@@ -31,10 +31,26 @@ export default function Inicio() {
     })}
     <Text style={ui.seccion}>Mis estudiantes</Text>
     {datos?.estudiantes.length === 0 && <Text style={ui.texto}>Aún no acompañas a ningún estudiante. Usa su invitación para empezar.</Text>}
-    {datos?.estudiantes.map(e => <View key={e.id} style={[ui.tarjeta, ui.fila]}><Avatar nombre={e.nombre_completo} /><View style={{ flex: 1 }}>
-      <Text style={ui.etiqueta}>{e.nombre_completo}</Text><Text style={ui.texto}>{e.recorrido_actual ? (e.recorrido_actual.estado === "emergencia" ? "Necesita ayuda" : "En recorrido")
-        : e.ultimo_recorrido_finalizado?.finalizado_en ? `En casa · Llegó a las ${hora(e.ultimo_recorrido_finalizado.finalizado_en)}` : "Aún sin recorrido"}</Text>
-    </View></View>)}
+    {datos?.estudiantes.map(e => {
+      const actual = e.recorrido_actual;
+      const ultimo = e.ultimo_recorrido_finalizado;
+      let actividad = "Aún sin recorrido";
+      if (actual) {
+        const destino = actual.destino_nombre?.trim();
+        actividad = actual.estado === "emergencia" ? "Necesita ayuda"
+          : destino ? `Inició un recorrido hacia ${destino}` : "Inició un recorrido";
+      } else if (ultimo?.finalizado_en) {
+        const destino = ultimo.destino_nombre?.trim() || "su destino";
+        actividad = `Llegó a ${destino} · ${hora(ultimo.finalizado_en)}`;
+      }
+      return <View key={e.id} style={[ui.tarjeta, ui.fila]}>
+        <Avatar nombre={e.nombre_completo} />
+        <View style={{ flex: 1 }}>
+          <Text style={ui.etiqueta}>{e.nombre_completo}</Text>
+          <Text style={ui.texto}>{actividad}</Text>
+        </View>
+      </View>;
+    })}
     <Pressable accessibilityRole="button" style={[ui.boton, { borderWidth: 1, borderStyle: "dashed", borderColor: color.tinta }]}
       onPress={() => router.push("/familiar/vincular")}><Text style={[ui.botonTexto, { color: color.tinta }]}>+ Vincular otro estudiante</Text></Pressable>
   </Pantalla>;

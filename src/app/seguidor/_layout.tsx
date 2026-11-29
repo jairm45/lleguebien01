@@ -15,6 +15,7 @@ export default function NavegacionSeguidor() {
   if (!perfil.ciudad || !perfil.pais) return <Redirect href="/familiar/ubicacion" />;
   return <Stack screenOptions={{ headerShown: false }}>
     <Stack.Screen name="(tabs)" />
+    <Stack.Screen name="editar-perfil" />
     <Stack.Screen name="seguimiento" />
     <Stack.Screen name="emergencia" />
   </Stack>;

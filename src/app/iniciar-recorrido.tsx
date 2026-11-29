@@ -73,7 +73,8 @@ export default function IniciarRecorrido() {
   const [destinos, setDestinos] = useState<DestinoGuardado[]>([]);
   const [cargandoDestinos, setCargandoDestinos] = useState(true);
   const [errorDestinos, setErrorDestinos] = useState(false);
-  const [iniciando, setIniciando] = useState(false);
+  const [iniciando, setIniciando] = useState<"verificando" | "creando" | null>(null);
+  const inicioEnCurso = useRef(false);
 
   const destinoSeleccionadoRef = useRef(destinoSeleccionado);
 
@@ -200,7 +201,7 @@ export default function IniciarRecorrido() {
   };
 
   const comenzarRecorrido = async () => {
-    if (iniciando) return;
+    if (inicioEnCurso.current) return;
 
     if (!destinoSeleccionado) {
       Alert.alert(
@@ -210,19 +211,14 @@ export default function IniciarRecorrido() {
       return;
     }
 
-    const requisitosActuales = await revalidar();
-
-    if (
-      !requisitosActuales.gps ||
-      !requisitosActuales.permisos ||
-      !requisitosActuales.red
-    ) {
-      return;
-    }
-
-    setIniciando(true);
+    inicioEnCurso.current = true;
+    setIniciando("verificando");
 
     try {
+      const { gps, permisos, red } = await revalidar();
+      if (!gps || !permisos || !red) return;
+
+      setIniciando("creando");
       const ultimaUbicacion = await Location.getLastKnownPositionAsync({
         maxAge: 60000,
         requiredAccuracy: 100,
@@ -267,7 +263,8 @@ export default function IniciarRecorrido() {
           : "Inténtalo de nuevo en unos segundos.",
       );
     } finally {
-      setIniciando(false);
+      inicioEnCurso.current = false;
+      setIniciando(null);
     }
   };
 
@@ -576,6 +573,8 @@ export default function IniciarRecorrido() {
           ) : null}
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !puedeComenzar, busy: iniciando !== null }}
             style={[
               styles.button,
               !puedeComenzar && styles.buttonDisabled,
@@ -588,13 +587,13 @@ export default function IniciarRecorrido() {
               size={24}
               color="#FFF"
             />
-            <Text style={styles.buttonText}>
-              {iniciando
-                ? "Creando recorrido..."
-                : !destinoSeleccionado
-                  ? "Elige un destino"
-                  : verificando
-                    ? "Verificando..."
+            <Text accessibilityLiveRegion="polite" style={styles.buttonText}>
+              {iniciando === "creando"
+                ? "Creando recorrido…"
+                : iniciando === "verificando" || verificando
+                  ? "Verificando requisitos…"
+                  : !destinoSeleccionado
+                    ? "Elige un destino"
                     : "Comenzar recorrido"}
             </Text>
           </TouchableOpacity>

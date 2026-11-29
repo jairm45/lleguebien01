@@ -161,7 +161,7 @@ export default function LlegadaScreen() {
             pressed && styles.pressed,
           ]}
         >
-          <MaterialCommunityIcons name="home" size={20} color="#FFFFFF" />
+          <MaterialCommunityIcons name="home" size={20} color="#1A1E3C" />
           <Text style={styles.buttonText}>Volver al inicio</Text>
         </Pressable>
       </ScrollView>

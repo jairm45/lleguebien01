@@ -7,6 +7,7 @@ import {
   BackHandler,
   Platform,
   Pressable,
+  ScrollView,
   Switch,
   Text,
   Vibration,
@@ -33,7 +34,7 @@ export default function CuentaRegresivaScreen() {
   const insets = useSafeAreaInsets();
   const { tiempoCancelacion, iniciarEmergencia } = useRecorrido();
 
-  const segundos = Math.max(1, Number(tiempoCancelacion || 8));
+  const [segundos] = useState(() => Math.max(1, Number(tiempoCancelacion || 8)));
   const [restante, setRestante] = useState(segundos);
   const [modoSilencioso, setModoSilencioso] = useState(false);
   const progreso = useSharedValue(1);
@@ -96,16 +97,16 @@ export default function CuentaRegresivaScreen() {
       easing: Easing.linear,
     });
 
+    let segundosRestantes = segundos;
     const temporizador = setInterval(() => {
-      setRestante((actual) => {
-        if (actual <= 1) {
-          clearInterval(temporizador);
-          void dispararRef.current();
-          return 0;
-        }
+      if (disparadoRef.current) return;
 
-        return actual - 1;
-      });
+      segundosRestantes -= 1;
+      setRestante(segundosRestantes);
+      if (segundosRestantes === 0) {
+        clearInterval(temporizador);
+        void dispararRef.current();
+      }
     }, 1000);
 
     return () => {
@@ -120,6 +121,7 @@ export default function CuentaRegresivaScreen() {
   }));
 
   const cancelar = () => {
+    if (disparadoRef.current) return;
     disparadoRef.current = true;
     detenerVibracion();
     router.dismissTo("/recorrido");
@@ -128,10 +130,10 @@ export default function CuentaRegresivaScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <View
-        style={[
+      <ScrollView
+        contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
+          { paddingTop: insets.top + 24 },
         ]}
       >
         <View style={styles.countdownHeader}>
@@ -175,20 +177,25 @@ export default function CuentaRegresivaScreen() {
         <View style={styles.silentRow}>
           <Text style={styles.silentLabel}>Activar en silencio</Text>
           <Switch
+            accessibilityLabel="Activar en silencio"
+            disabled={restante === 0}
             value={modoSilencioso}
             onValueChange={setModoSilencioso}
             trackColor={{ false: "#45445A", true: "#F5A623" }}
             thumbColor="#FFF"
           />
         </View>
+      </ScrollView>
 
+      <View style={[styles.countdownFooter, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cancelar, fue un error"
+          disabled={restante === 0}
           onPress={cancelar}
           style={({ pressed }) => [
             styles.cancelButton,
-            pressed && styles.pressed,
+            (pressed || restante === 0) && styles.pressed,
           ]}
         >
           <MaterialCommunityIcons

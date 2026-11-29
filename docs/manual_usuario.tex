@@ -1,0 +1,201 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[a4paper,hmargin=2.5cm,vmargin=2.25cm]{geometry}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{framed}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{tinta}{HTML}{1A1E3C}
+\definecolor{enlace}{HTML}{075D51}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=enlace,
+  urlcolor=enlace,
+  pdftitle={Manual de Usuario — LleguéBien},
+  pdfsubject={Aplicación móvil de acompañamiento y seguridad estudiantil}
+}
+\setlist[enumerate]{label=\arabic*.,leftmargin=*,itemsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\newcommand{\boton}[1]{\textbf{«#1»}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{2.6cm}
+  {\large Universidad del Pacífico\par}
+  {\normalsize Buenaventura, Valle del Cauca, Colombia\par}
+  \vspace{2.3cm}
+  {\color{tinta}\LARGE\bfseries Manual de Usuario — LleguéBien\par}
+  \vspace{0.7cm}
+  {\large Aplicación móvil de acompañamiento y seguridad estudiantil\par}
+  \vspace{2cm}
+  {\large\bfseries Integrantes del equipo\par}
+  \vspace{0.5cm}
+  Freddy Jair Mondragon Medina\par
+  Hernando Tovar Alzate\par
+  Helen Dayana Rivas Gonzalez\par
+  Anyela Katerine Rentería\par
+  Kelly Jhoana Mosquera Urbano\par
+  \vfill
+  27 de noviembre de 2026
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\clearpage
+
+\section{Introducción y propósito de la aplicación}
+
+LleguéBien permite a estudiantes de la Universidad del Pacífico compartir su recorrido con familiares o personas de confianza. El estudiante elige el destino, inicia el seguimiento y marca su llegada. Un seguidor vinculado puede ver el recorrido en el mapa y consultar su actividad. Si el estudiante necesita ayuda, puede activar una alerta de emergencia.
+
+\begin{framed}
+\textbf{Ante un peligro inmediato.} Si puedes hacerlo sin exponerte, llama a los servicios de emergencia o pide ayuda a una persona cercana. Usar LleguéBien avisa a tus seguidores vinculados cuando el envío se completa. La llamada a los servicios de emergencia se realiza por separado.
+\end{framed}
+
+\section{Primeros pasos, permisos y selección de rol (P01)}
+
+\begin{enumerate}
+  \item Abre LleguéBien. En la pantalla que pregunta \boton{¿Cómo vas a usar la app?}, elige \boton{Soy estudiante} para compartir tus recorridos o \boton{Soy familiar o seguidor} para acompañar a un estudiante.
+  \item Sigue el acceso de tu rol. Si ya tienes una sesión abierta, la app abre el flujo que corresponde al rol de tu cuenta.
+  \item Si eres estudiante, abre \boton{Activar permisos de aplicación} desde \boton{Inicio}. Revisa las opciones de ubicación y notificaciones, y toca \boton{Permitir todo}. Para dejarlo para después, toca \boton{Ahora no}.
+\end{enumerate}
+
+El teléfono solicita primero el permiso de ubicación mientras usas la app. Luego pide permiso en segundo plano. Concede este último si quieres compartir el recorrido al apagar la pantalla o cambiar de aplicación. Si lo omites, conserva LleguéBien en primer plano durante el recorrido. El nombre del permiso en Ajustes puede variar según el teléfono.
+
+Si eres seguidor, entra en \boton{Perfil}, revisa el estado de \boton{Notificaciones push} y usa \boton{Configurar notificaciones} para habilitar los avisos. Para ver el mapa compartido necesitas conexión. Tu propia ubicación, si está disponible, sirve para estimar a qué distancia estás del estudiante durante una emergencia.
+
+\clearpage
+\section{Guía para el rol Estudiante}
+
+\subsection{Crear una cuenta y completar el perfil}
+
+\begin{enumerate}
+  \item Elige \boton{Soy estudiante}. Si es tu primera vez, toca \boton{Regístrate}. Usa tu correo institucional terminado en \texttt{@unipacifico.edu.co} y un PIN de seis dígitos.
+  \item Completa \boton{Datos personales} con tu identificación, nombre completo y teléfono. El correo aparece asociado a tu cuenta.
+  \item En \boton{Ubicación y estudios}, indica país, ciudad y universidad. Puedes agregar tu dirección. Toca \boton{Guardar y continuar}. Para actualizar los datos más adelante, usa \boton{Perfil} y \boton{Editar perfil}.
+\end{enumerate}
+
+Si ya tienes cuenta, ingresa el correo y el PIN en la pantalla \boton{Estudiante}. Si olvidaste el PIN, toca \boton{¿Se te olvidó tu PIN?} y sigue las instrucciones del correo de recuperación.
+
+\subsection{Ajustar la detección de sacudidas}
+
+Desde \boton{Inicio}, entra en \boton{Activar permisos de aplicación} y continúa con \boton{Permitir todo} hasta \boton{Protección activa}. Toca el engranaje para abrir \boton{Configuración}. Ajusta \boton{Número de sacudidas} y \boton{Segundos de espera}. La configuración inicial es de cuatro sacudidas y ocho segundos. Completa el nombre, teléfono y correo del contacto de emergencia para pulsar \boton{Guardar configuración}.
+
+\begin{framed}
+\textbf{Contacto y seguidores.} Para que una persona pueda ver el recorrido y recibir alertas como seguidor, envíale una invitación desde \boton{Seguidores} y pídele que la acepte. Registrar sus datos en Configuración no crea ese vínculo.
+\end{framed}
+
+\subsection{Elegir un destino e iniciar}
+
+\begin{enumerate}
+  \item Desde \boton{Inicio}, toca \boton{Iniciar recorrido}. La salida se toma de tu ubicación actual. Elige un destino guardado o toca \boton{Elegir destino en el mapa}.
+  \item Busca una dirección o un lugar, toca un punto del mapa o arrastra el pin para ajustarlo. Escribe un nombre para reconocerlo y toca \boton{Confirmar destino}.
+  \item Si quieres reutilizar el lugar, marca \boton{Guardar en mis destinos} antes de confirmar. Puedes elegirlo como destino por defecto para el próximo recorrido. En la lista de destinos guardados, la estrella fija el predeterminado y la papelera permite eliminar un lugar.
+  \item Revisa el destino y la lista de seguidores activos. Toca \boton{Comenzar recorrido}. Para iniciar, necesitas conexión a internet, el GPS activado y permiso de ubicación mientras usas la app.
+\end{enumerate}
+
+\subsection{Seguir el recorrido, pedir ayuda y marcar la llegada}
+
+\textbf{E10 · Recorrido en vivo.} Consulta en el mapa tu posición, la distancia recorrida y, si es posible calcularlas, la ruta peatonal y la hora estimada de llegada. Toca \boton{Recentrar} para volver a tu posición. Mientras el recorrido esté activo, LleguéBien bloquea la salida accidental de este flujo. Usa \boton{Ya llegué} para cerrarlo.
+
+\textbf{E11 · Cuenta regresiva por sacudidas.} El detector funciona con la app en primer plano durante el recorrido. Si se abre la cuenta regresiva por error, toca \boton{Cancelar, fue un error} antes de que termine. Si necesitas pedir ayuda sin alarma audible, activa \boton{Activar en silencio} antes de que llegue a cero.
+
+\textbf{E12 · Emergencia SOS.} Toca \boton{Emergencia}, elige \boton{Modo sonoro} o \boton{Modo silencioso} y mantén pulsado \boton{SOS} durante tres segundos. Si el teléfono muestra la notificación \boton{Recorrido protegido}, su acción \boton{SOS Silencioso} abre esa pantalla con el modo discreto seleccionado. Mantén pulsado el botón para activar la emergencia.
+
+\textbf{E13 · Emergencia activa.} En modo sonoro se reproduce una alarma en bucle y el teléfono vibra. \boton{Silenciar alarma} detiene el sonido local y la vibración mientras la emergencia sigue activa. Cuando sea seguro, toca \boton{Terminar emergencia}. Después puedes volver al mapa o elegir \boton{Finalizar recorrido ahora}.
+
+\textbf{E14 · Llegada.} Pulsa \boton{Ya llegué} cuando estés en el destino. El resumen muestra la duración, la distancia registrada y la hora de llegada. Toca \boton{Volver al inicio}.
+
+\subsection{Responder a «¿Estás bien?»}
+
+Durante el recorrido, puedes recibir este aviso si pasa un tiempo sin nuevas ubicaciones, si hay un retraso respecto a la llegada prevista o si permaneces detenido en una zona registrada de riesgo alto. Si estás a salvo, toca \boton{Sí, estoy bien}. Si necesitas ayuda, toca \boton{Necesito ayuda} en la pantalla o toca \boton{Pedir ayuda (SOS)} en la notificación. Si la situación persiste y no respondes, el servicio puede activar una emergencia silenciosa. La disponibilidad de este aviso depende de que el monitor esté habilitado en la instalación que uses.
+
+\subsection{Invitar o retirar seguidores}
+
+\begin{enumerate}
+  \item Abre \boton{Seguidores}, toca \boton{Invitar seguidor} y escribe su nombre o parentesco. El teléfono y el correo son opcionales. Pulsa \boton{Crear invitación}.
+  \item Usa \boton{Copiar código} o \boton{Compartir}. El código tiene seis caracteres y vence 24 horas después de crearse. Si escribiste un correo, la app intenta enviar la invitación por ese medio. Si el envío falla, comparte el código o toca \boton{Reenviar correo} desde la invitación pendiente.
+  \item Revisa \boton{Invitaciones pendientes} y \boton{Seguidores activos}. Usa \boton{Cancelar} para retirar una invitación pendiente o \boton{Revocar} para retirar el acceso a un seguidor activo. Confirma tu decisión.
+\end{enumerate}
+
+\clearpage
+\section{Guía para el rol Familiar o Seguidor}
+
+\subsection{Acceder o registrarse (S01--S03)}
+
+\begin{enumerate}
+  \item Elige \boton{Soy familiar o seguidor}. En \boton{Accede a tu cuenta}, escribe un correo válido de cualquier dominio y un PIN de seis dígitos. Toca \boton{Continuar}. Si estás creando tu cuenta y se te pide confirmar el correo, abre el mensaje y después vuelve a iniciar sesión.
+  \item Completa \boton{Datos personales} con identificación, nombre completo y teléfono. Pulsa \boton{Guardar y continuar}.
+  \item En \boton{Ubicación y estudios}, completa país y ciudad. Universidad y dirección son opcionales. Guarda para abrir tu invitación pendiente o seguir al inicio o a la pantalla de vinculación, según tu cuenta.
+\end{enumerate}
+
+\subsection{Vincular a un estudiante (S04--S06)}
+
+\begin{enumerate}
+  \item En \boton{Vincular estudiante}, escribe el código de seis caracteres y toca \boton{Vincular y continuar}. Desde \boton{Inicio} puedes volver a este formulario con \boton{Vincular otro estudiante}.
+  \item Si recibiste un enlace, ábrelo en el teléfono con LleguéBien instalado. También puedes copiarlo y tocar \boton{Usar enlace de invitación}, o pegarlo en el campo y pulsar \boton{Abrir invitación}. Su formato es \nolinkurl{lleguebien01://seguir?codigo=...}. El enlace conserva el código mientras accedes o completas el registro con una cuenta de seguidor.
+  \item Comprueba el nombre del estudiante. Toca \boton{Aceptar y seguir} si corresponde o \boton{Rechazar} si no quieres seguirlo. Tras aceptar, usa \boton{Ir a mi inicio}.
+\end{enumerate}
+
+\subsection{Consultar el mapa y las alertas (S07--S11)}
+
+\begin{tabularx}{\linewidth}{@{}P{0.26\linewidth}X@{}}
+\toprule
+\textbf{Pantalla} & \textbf{Qué puedes hacer} \\
+\midrule
+Inicio (S07) & Revisa \boton{Mis estudiantes} para saber quién está en recorrido o a qué hora llegó. En un recorrido activo, toca \boton{Ver en el mapa}. Si aparece una tarjeta roja, toca \boton{Ver emergencia}. \\
+\addlinespace
+Seguimiento (S08) & Consulta el último punto recibido y el rastro en el mapa. Si hay ruta prevista, toca \boton{Ver ruta}. Si desplazaste el mapa, toca \boton{Centrar estudiante} para volver al marcador. \\
+\addlinespace
+Alertas (S09) & Consulta salidas, llegadas y emergencias de tus estudiantes vinculados. Toca una fila de emergencia para abrir su detalle. \\
+\addlinespace
+Notificación (S10) y emergencia (S11) & Toca la notificación de emergencia para abrir el detalle. También puedes llegar desde la tarjeta roja de Inicio o desde Alertas. Revisa cuándo se actualizó la ubicación. \\
+\bottomrule
+\end{tabularx}
+
+En S11, usa \boton{Llamar} si hay un número disponible. Si el mapa tiene una ubicación, \boton{Cómo llegar} abre la aplicación de mapas con ese punto. Si el estudiante sigue en movimiento, comprueba la antigüedad del punto. Una alerta cerrada aparece como \boton{Emergencia finalizada}.
+
+\clearpage
+\section[Uso sin conexión y solución de problemas]{Recomendaciones de uso, funcionamiento sin conexión y solución rápida de problemas}
+
+\subsection{Antes de salir y durante el recorrido}
+
+Mantén el teléfono con batería, activa la ubicación y comprueba que al menos una persona de confianza figure en \boton{Seguidores activos}. Acuerden cómo contactarse si se corta la conexión. Si vas a guardar el teléfono, concede el permiso de ubicación en segundo plano. La detección por sacudidas requiere que tengas la app en primer plano. El volumen audible de la alarma depende del volumen del dispositivo.
+
+\subsection{Si se pierde la conexión}
+
+Puedes iniciar un recorrido nuevo cuando recuperes internet. Si el corte ocurre durante un recorrido, el teléfono puede seguir obteniendo posiciones con el GPS activo y los permisos correspondientes. LleguéBien guarda los puntos y las alertas pendientes en el dispositivo e intenta enviarlos cuando vuelve la conexión. Da prioridad a las emergencias. Mientras tanto, el seguidor puede ver solo la última ubicación recibida. Una alarma sonora local puede activarse aunque el aviso a los seguidores todavía esté pendiente.
+
+Para finalizar el recorrido necesitas comunicarte con el servicio. Si falla \boton{Ya llegué}, recupera la red y pulsa el botón de nuevo. Comprueba que aparezca el resumen.
+
+\subsection{Solución rápida de problemas}
+
+\begin{tabularx}{\linewidth}{@{}P{0.32\linewidth}X@{}}
+\toprule
+\textbf{Qué ocurre} & \textbf{Qué hacer} \\
+\midrule
+No puedo comenzar el recorrido. & Selecciona un destino, activa el GPS, concede ubicación a LleguéBien y comprueba el acceso a internet. Si el teléfono tarda en fijar tu posición, busca un lugar despejado. \\
+\addlinespace
+El mapa no se actualiza. & Comprueba la conexión en ambos teléfonos. El estudiante debe revisar el GPS y el permiso en segundo plano si apagó la pantalla. Si ves un mensaje de error en el mapa, toca \boton{Reintentar}. \\
+\addlinespace
+El código no se acepta. & Comprueba los seis caracteres y que hayan pasado menos de 24 horas desde la creación. Si venció o ya se usó, pide una invitación nueva. \\
+\addlinespace
+No recibo la notificación. & En \boton{Perfil} del seguidor, comprueba el permiso de notificaciones y verifica que el vínculo esté activo. Con conexión, busca la emergencia en \boton{Inicio} o \boton{Alertas}. \\
+\addlinespace
+La alerta o el recorrido no está disponible. & Comprueba que usas la cuenta vinculada. Si llegaste desde un enlace incompleto, vuelve a Inicio o Alertas y abre la tarjeta correspondiente. \\
+\addlinespace
+Olvidé mi PIN. & Usa la recuperación desde la pantalla de acceso y abre el enlace del correo en el teléfono donde tienes instalada la app. \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

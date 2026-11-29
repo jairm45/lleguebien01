@@ -33,6 +33,8 @@ export const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 15,
@@ -41,9 +43,9 @@ export const styles = StyleSheet.create({
   value: { fontSize: 16, color: "#1ABC9C", fontWeight: "700" },
   stepper: { flexDirection: "row", alignItems: "center", gap: 15 },
   stepButton: {
-    width: 35,
-    height: 35,
-    borderRadius: 17.5,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#F0F0F0",
     alignItems: "center",
     justifyContent: "center",

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -39,10 +40,6 @@ import { styles } from "../styles/SeleccionDestinoStyles";
 
 const CHIPS_NOMBRE = ["Casa", "Universidad", "Trabajo"];
 
-function claveCoordenada(coordenada: Coordenada): string {
-  return `${coordenada.latitude.toFixed(5)},${coordenada.longitude.toFixed(5)}`;
-}
-
 function sugerirNombreDesdeDireccion(direccion: string): string {
   const primeraParte = direccion.split(",")[0]?.trim() ?? "";
 
@@ -57,7 +54,7 @@ export default function SeleccionarDestinoScreen() {
   const { height: altoPantalla } = useWindowDimensions();
   const { setDestinoSeleccionado } = useDestinoSeleccionado();
 
-  const [marcador, setMarcador] = useState<Coordenada>(CENTRO_BUENAVENTURA);
+  const [marcador, setMarcador] = useState<Coordenada | null>(null);
   const [centroSolicitado, setCentroSolicitado] = useState<Coordenada | null>(
     null,
   );
@@ -70,20 +67,27 @@ export default function SeleccionarDestinoScreen() {
   const [resultados, setResultados] = useState<LugarMapbox[]>([]);
   const [mostrarResultados, setMostrarResultados] = useState(false);
   const [buscandoLugares, setBuscandoLugares] = useState(false);
+  const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
+  const [revisionBusqueda, setRevisionBusqueda] = useState(0);
   const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const [cargandoUbicacion, setCargandoUbicacion] = useState(false);
   const [guardarEnLista, setGuardarEnLista] = useState(false);
   const [predeterminado, setPredeterminado] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [altoPanel, setAltoPanel] = useState(0);
+  const [altoVista, setAltoVista] = useState(0);
+  const [altoBusqueda, setAltoBusqueda] = useState(60);
 
   const montadoRef = useRef(true);
-  const ultimaConsultaRef = useRef("");
+  const huboInteraccion = useRef(false);
+  const revisionPunto = useRef(0);
   const nombreManualRef = useRef(false);
   const solicitudDireccionRef = useRef(0);
 
-  const maxAltoPanel = Math.max(230, Math.round(altoPantalla * 0.35));
-  const altoPanelEfectivo = altoPanel || maxAltoPanel;
+  const altoDisponible = Math.max(0, (altoVista || altoPantalla) - insets.top - insets.bottom);
+  const maxAltoPanel = Math.min(Math.max(230, Math.round(altoPantalla * 0.35)), Math.round(altoDisponible * 0.45));
+  const altoPanelEfectivo = altoPanel ? Math.min(altoPanel, maxAltoPanel) : maxAltoPanel;
+  const maxAltoResultados = Math.max(0, Math.min(300, altoDisponible - altoBusqueda - altoPanelEfectivo - 38));
   const paddingMapa = altoPanelEfectivo + insets.bottom + 24;
   const bottomRecenter = insets.bottom + 12 + altoPanelEfectivo + 10;
 
@@ -169,11 +173,7 @@ export default function SeleccionarDestinoScreen() {
           longitude: posicion.coords.longitude,
         };
 
-        setUbicacionActual(coordenada);
-        setMarcador(coordenada);
-        setCentroSolicitado(coordenada);
-        ultimaConsultaRef.current = claveCoordenada(coordenada);
-        void actualizarDireccion(coordenada);
+        if (!huboInteraccion.current) setCentroSolicitado(coordenada);
       } catch {
         // Se mantiene el centro de referencia de Buenaventura.
       }
@@ -185,16 +185,12 @@ export default function SeleccionarDestinoScreen() {
       activo = false;
       montadoRef.current = false;
     };
-  }, [actualizarDireccion]);
+  }, []);
 
   useEffect(() => {
     const texto = query.trim();
 
-    if (texto.length < 3) {
-      setResultados([]);
-      setBuscandoLugares(false);
-      return;
-    }
+    if (!mostrarResultados || texto.length < 3) return;
 
     let activo = true;
 
@@ -211,10 +207,9 @@ export default function SeleccionarDestinoScreen() {
 
         const encontrados = await buscarLugaresMapbox(texto, proximidad);
 
-        if (activo) {
-          setResultados(encontrados);
-          setMostrarResultados(true);
-        }
+        if (activo) setResultados(encontrados);
+      } catch (error) {
+        if (activo) setErrorBusqueda(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
       } finally {
         if (activo) setBuscandoLugares(false);
       }
@@ -224,19 +219,32 @@ export default function SeleccionarDestinoScreen() {
       activo = false;
       clearTimeout(temporizador);
     };
-  }, [query, ubicacionActual]);
+  }, [mostrarResultados, query, revisionBusqueda, ubicacionActual]);
+
+  const registrarInteraccion = useCallback(() => { huboInteraccion.current = true; }, []);
+  const registrarMovimientoMapa = useCallback(() => {
+    registrarInteraccion();
+    setCentroSolicitado(null);
+  }, [registrarInteraccion]);
+
+  function reintentarBusqueda() {
+    setErrorBusqueda(null);
+    setBuscandoLugares(true);
+    setRevisionBusqueda((revision) => revision + 1);
+  }
 
   const manejarPuntoSeleccionado = useCallback(
     (coordenada: Coordenada) => {
+      registrarMovimientoMapa();
+      revisionPunto.current += 1;
       setMarcador(coordenada);
       setMostrarResultados(false);
-
-      const clave = claveCoordenada(coordenada);
-
-      ultimaConsultaRef.current = clave;
+      setBuscandoLugares(false);
+      setDireccion("");
+      Keyboard.dismiss();
       void actualizarDireccion(coordenada);
     },
-    [actualizarDireccion],
+    [actualizarDireccion, registrarMovimientoMapa],
   );
 
   const seleccionarLugar = (lugar: LugarMapbox) => {
@@ -245,9 +253,10 @@ export default function SeleccionarDestinoScreen() {
       longitude: lugar.lng,
     };
 
+    registrarInteraccion();
+    revisionPunto.current += 1;
     solicitudDireccionRef.current += 1;
     setBuscandoDireccion(false);
-    ultimaConsultaRef.current = claveCoordenada(coordenada);
     setMarcador(coordenada);
     setCentroSolicitado(coordenada);
     setDireccion(lugar.direccion);
@@ -256,15 +265,21 @@ export default function SeleccionarDestinoScreen() {
     setQuery(lugar.nombre);
     setResultados([]);
     setMostrarResultados(false);
+    setBuscandoLugares(false);
+    Keyboard.dismiss();
   };
 
   const limpiarBusqueda = () => {
     setQuery("");
     setResultados([]);
     setMostrarResultados(false);
+    setBuscandoLugares(false);
+    setErrorBusqueda(null);
   };
 
   const recentrar = async () => {
+    registrarInteraccion();
+    const revision = ++revisionPunto.current;
     setCargandoUbicacion(true);
 
     try {
@@ -288,12 +303,12 @@ export default function SeleccionarDestinoScreen() {
         longitude: posicion.coords.longitude,
       };
 
-      ultimaConsultaRef.current = claveCoordenada(coordenada);
+      if (!montadoRef.current || revision !== revisionPunto.current) return;
       setUbicacionActual(coordenada);
-      setMarcador(coordenada);
+      manejarPuntoSeleccionado(coordenada);
       setCentroSolicitado(coordenada);
-      void actualizarDireccion(coordenada);
     } catch (error) {
+      if (!montadoRef.current || revision !== revisionPunto.current) return;
       Alert.alert(
         "No se pudo recentrar",
         error instanceof Error
@@ -301,7 +316,7 @@ export default function SeleccionarDestinoScreen() {
           : "Verifica que el GPS esté encendido.",
       );
     } finally {
-      setCargandoUbicacion(false);
+      if (montadoRef.current) setCargandoUbicacion(false);
     }
   };
 
@@ -319,6 +334,7 @@ export default function SeleccionarDestinoScreen() {
     }
 
     if (
+      !marcador ||
       !Number.isFinite(marcador.latitude) ||
       !Number.isFinite(marcador.longitude)
     ) {
@@ -367,10 +383,14 @@ export default function SeleccionarDestinoScreen() {
     }
   };
 
+  const puedeConfirmar = Boolean(marcador && nombre.trim()) && !guardando;
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "web" ? undefined : "height"}
+      onLayout={({ nativeEvent }) => setAltoVista(nativeEvent.layout.height)}
+      onTouchStart={registrarInteraccion}
     >
       <StatusBar style="dark" />
 
@@ -381,10 +401,11 @@ export default function SeleccionarDestinoScreen() {
         paddingInferior={paddingMapa}
         onPressMapa={manejarPuntoSeleccionado}
         onDragEnd={manejarPuntoSeleccionado}
+        onMoverMapa={registrarMovimientoMapa}
       />
 
       <View style={[styles.searchContainer, { top: insets.top + 10 }]}>
-        <View style={styles.searchRow}>
+        <View style={styles.searchRow} onLayout={({ nativeEvent }) => setAltoBusqueda(nativeEvent.layout.height)}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar selector"
@@ -402,6 +423,7 @@ export default function SeleccionarDestinoScreen() {
           </Pressable>
 
           <TextInput
+            accessibilityLabel="Buscar dirección o lugar"
             style={styles.searchInput}
             placeholder="Buscar dirección o lugar..."
             placeholderTextColor="#73799D"
@@ -410,10 +432,17 @@ export default function SeleccionarDestinoScreen() {
               const suficiente = texto.trim().length >= 3;
 
               setQuery(texto);
+              setErrorBusqueda(null);
               setMostrarResultados(suficiente);
               setBuscandoLugares(suficiente);
             }}
-            onFocus={() => setMostrarResultados(query.trim().length >= 3)}
+            onFocus={() => {
+              registrarInteraccion();
+              if (!mostrarResultados && query.trim().length >= 3) {
+                setMostrarResultados(true);
+                reintentarBusqueda();
+              }
+            }}
             autoCapitalize="none"
             returnKeyType="search"
           />
@@ -440,10 +469,23 @@ export default function SeleccionarDestinoScreen() {
         </View>
 
         {mostrarResultados && query.trim().length >= 3 ? (
-          <View style={styles.resultsCard}>
+          <ScrollView
+            style={[styles.resultsCard, { maxHeight: maxAltoResultados }]}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
             {buscandoLugares ? (
               <View style={styles.emptySearch}>
-                <Text style={styles.emptySearchText}>Buscando lugares...</Text>
+                <Text accessibilityLiveRegion="polite" style={styles.emptySearchText}>Buscando lugares…</Text>
+              </View>
+            ) : errorBusqueda ? (
+              <View style={styles.emptySearch}>
+                <Text accessibilityLiveRegion="polite" style={styles.emptySearchText}>
+                  {errorBusqueda} Puedes elegir un punto en el mapa.
+                </Text>
+                <Pressable accessibilityRole="button" onPress={reintentarBusqueda} style={styles.retrySearch}>
+                  <Text style={styles.retrySearchText}>Reintentar búsqueda</Text>
+                </Pressable>
               </View>
             ) : resultados.length === 0 ? (
               <View style={styles.emptySearch}>
@@ -456,7 +498,7 @@ export default function SeleccionarDestinoScreen() {
                 <Pressable
                   key={lugar.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Seleccionar ${lugar.nombre}`}
+                  accessibilityLabel={[lugar.nombre, lugar.direccion].filter(Boolean).join(", ")}
                   onPress={() => seleccionarLugar(lugar)}
                   style={({ pressed }) => [
                     styles.resultRow,
@@ -482,13 +524,14 @@ export default function SeleccionarDestinoScreen() {
                 </Pressable>
               ))
             )}
-          </View>
+          </ScrollView>
         ) : null}
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Centrar en mi ubicación"
+        accessibilityLabel="Usar mi ubicación como destino"
+        accessibilityState={{ busy: cargandoUbicacion, disabled: cargandoUbicacion }}
         onPress={() => void recentrar()}
         disabled={cargandoUbicacion}
         style={({ pressed }) => [
@@ -520,7 +563,7 @@ export default function SeleccionarDestinoScreen() {
         <ScrollView
           style={[
             styles.bottomPanelScroll,
-            { maxHeight: Math.max(180, maxAltoPanel - 18) },
+            { maxHeight: Math.max(0, maxAltoPanel - 18) },
           ]}
           contentContainerStyle={styles.bottomPanelContent}
           keyboardShouldPersistTaps="handled"
@@ -537,8 +580,9 @@ export default function SeleccionarDestinoScreen() {
             <Text style={styles.addressText} numberOfLines={2}>
               {buscandoDireccion
                 ? "Buscando una referencia para este punto..."
-                : direccion ||
-                  "Toca el mapa o arrastra el pin para ajustar el punto."}
+                : direccion || (marcador
+                  ? "Arrastra el pin para ajustar el punto."
+                  : "Busca un lugar, toca el mapa o usa tu ubicación.")}
             </Text>
           </View>
 
@@ -552,7 +596,9 @@ export default function SeleccionarDestinoScreen() {
                   key={chip}
                   accessibilityRole="button"
                   accessibilityLabel={`Usar nombre ${chip}`}
+                  accessibilityState={{ selected: activo }}
                   onPress={() => {
+                    registrarInteraccion();
                     nombreManualRef.current = true;
                     setNombre(chip);
                   }}
@@ -577,10 +623,12 @@ export default function SeleccionarDestinoScreen() {
 
           <View style={styles.inputContainer}>
             <TextInput
+              accessibilityLabel="Nombre del destino"
               style={styles.input}
               placeholder='Nombre (ej. "Casa")'
               placeholderTextColor="#999"
               value={nombre}
+              onFocus={registrarInteraccion}
               onChangeText={(texto) => {
                 nombreManualRef.current = true;
                 setNombre(texto);
@@ -594,8 +642,12 @@ export default function SeleccionarDestinoScreen() {
               Guardar en mis destinos
             </Text>
             <Switch
+              accessibilityLabel="Guardar en mis destinos"
               value={guardarEnLista}
-              onValueChange={setGuardarEnLista}
+              onValueChange={(valor) => {
+                registrarInteraccion();
+                setGuardarEnLista(valor);
+              }}
               trackColor={{ false: "#D9DDEF", true: "#1ABC9C" }}
               thumbColor="#FFF"
             />
@@ -607,8 +659,12 @@ export default function SeleccionarDestinoScreen() {
                 ¿Dejar como destino por defecto?
               </Text>
               <Switch
+                accessibilityLabel="Dejar como destino predeterminado"
                 value={predeterminado}
-                onValueChange={setPredeterminado}
+                onValueChange={(valor) => {
+                  registrarInteraccion();
+                  setPredeterminado(valor);
+                }}
                 trackColor={{ false: "#D9DDEF", true: "#F5A623" }}
                 thumbColor="#FFF"
               />
@@ -618,11 +674,12 @@ export default function SeleccionarDestinoScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Confirmar destino"
-            disabled={guardando || !nombre.trim()}
+            disabled={!puedeConfirmar}
+            accessibilityState={{ disabled: !puedeConfirmar, busy: guardando }}
             onPress={() => void confirmarDestino()}
             style={({ pressed }) => [
               styles.confirmButton,
-              (guardando || !nombre.trim()) && styles.confirmButtonDisabled,
+              !puedeConfirmar && styles.confirmButtonDisabled,
               pressed && styles.pressed,
             ]}
           >

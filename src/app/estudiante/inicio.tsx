@@ -1,10 +1,11 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ResumenSeguidores } from "../../components/ResumenSeguidores";
+import { listarDestinosGuardados, type DestinoGuardado } from "../../services/destinos";
 import { supabase } from "../../services/supabase";
 import { cabeceraEstudiante } from "../../styles/CabeceraEstudianteStyles";
 import { styles } from "../../styles/InicioStyles";
@@ -12,6 +13,19 @@ import { styles } from "../../styles/InicioStyles";
 export default function InicioEstudiante() {
   const insets = useSafeAreaInsets();
   const [nombre, setNombre] = useState("Estudiante");
+  const [destino, setDestino] = useState<DestinoGuardado | "cargando" | "error" | null>("cargando");
+
+  useFocusEffect(useCallback(() => {
+    let vigente = true;
+    void listarDestinosGuardados()
+      .then((destinos) => {
+        if (vigente) setDestino(destinos.find((guardado) => guardado.es_predeterminado) ?? null);
+      })
+      .catch(() => {
+        if (vigente) setDestino("error");
+      });
+    return () => { vigente = false; };
+  }, []));
 
   useEffect(() => {
     const obtenerNombre = async () => {
@@ -33,6 +47,25 @@ export default function InicioEstudiante() {
     obtenerNombre();
   }, []);
 
+  const nombreDestino = typeof destino === "object" ? destino?.nombre : undefined;
+  let etiquetaDestino = "Sin destino";
+  let estadoDestino = "Configurar destino";
+  let subtitulo = "Elige un destino para comenzar tu recorrido.";
+
+  if (nombreDestino) {
+    etiquetaDestino = nombreDestino;
+    estadoDestino = "Listo para salir";
+    subtitulo = `Tu destino predeterminado es ${nombreDestino}.`;
+  } else if (destino === "cargando") {
+    etiquetaDestino = "Consultando…";
+    estadoDestino = "Cargando destino";
+    subtitulo = "Consultando tu destino predeterminado…";
+  } else if (destino === "error") {
+    etiquetaDestino = "No disponible";
+    estadoDestino = "Revisar destino";
+    subtitulo = "No se pudo consultar tu destino predeterminado.";
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -40,27 +73,30 @@ export default function InicioEstudiante() {
       <ScrollView style={styles.container} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.header}>
           <Text style={styles.greeting}>Hola, {nombre}</Text>
-          <Text style={styles.subtitle}>
-            Hoy vuelves de la universidad a casa.
-          </Text>
+          <Text style={styles.subtitle}>{subtitulo}</Text>
 
           <View style={styles.statusBadge}>
             <MaterialCommunityIcons
-              name="shield-check"
+              name="shield-outline"
               size={16}
               color="#1ABC9C"
             />
-            <Text style={styles.statusText}>Protección activa</Text>
+            <Text style={styles.statusText}>Seguridad del recorrido</Text>
           </View>
         </View>
 
         <View style={styles.body}>
           {/* Tarjeta del recorrido */}
-          <View style={styles.card}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityHint="Abre la selección de destino para tu recorrido"
+            style={styles.card}
+            onPress={() => router.push("/iniciar-recorrido")}
+          >
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>Tu recorrido de hoy</Text>
-              <View style={styles.statusTag}>
-                <Text style={styles.statusTagText}>Listo para salir</Text>
+              <View style={[styles.statusTag, !nombreDestino && styles.statusTagPendiente]}>
+                <Text style={styles.statusTagText}>{estadoDestino}</Text>
               </View>
             </View>
 
@@ -68,26 +104,26 @@ export default function InicioEstudiante() {
               <View style={styles.routePoint}>
                 <View style={[styles.iconCircle, { backgroundColor: "#FFF3DF" }]}>
                   <MaterialCommunityIcons
-                    name="school"
+                    name="crosshairs-gps"
                     size={24}
                     color="#F5A623"
                   />
                 </View>
-                <Text style={styles.routeLabel}>Universidad</Text>
+                <Text style={styles.routeLabel}>Tu ubicación</Text>
               </View>
 
-              <View style={styles.progressBar}>
-                <View style={styles.progressFill} />
-              </View>
+              <View style={styles.routeLine} />
 
               <View style={styles.routePoint}>
-                <View style={[styles.iconCircle, { backgroundColor: "#E8F8F5" }]}>
-                  <MaterialCommunityIcons name="home" size={24} color="#1ABC9C" />
+                <View style={[styles.iconCircle, nombreDestino ? styles.destinoListo : styles.destinoPendiente]}>
+                  <MaterialCommunityIcons name="map-marker-outline" size={24} color={nombreDestino ? "#1ABC9C" : "#73799D"} />
                 </View>
-                <Text style={styles.routeLabel}>Casa</Text>
+                <Text style={styles.routeLabel} numberOfLines={1} ellipsizeMode="tail">
+                  {etiquetaDestino}
+                </Text>
               </View>
             </View>
-          </View>
+          </TouchableOpacity>
 
           <ResumenSeguidores />
 

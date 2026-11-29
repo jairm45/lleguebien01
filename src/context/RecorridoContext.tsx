@@ -70,6 +70,8 @@ export type DestinoRecorrido = Coordenada & {
   nombre: string;
 };
 
+export type ResultadoCierreEmergencia = "sincronizado" | "pendiente";
+
 type EstadoRecorrido = {
   recorridoId: string | null;
   destino: DestinoRecorrido | null;
@@ -77,6 +79,7 @@ type EstadoRecorrido = {
   resumenFinal: ResumenRecorrido | null;
 
   red: boolean;
+  gpsLocalDisponible: boolean;
   requisitosOk: boolean;
   faltantes: string[];
   verificando: boolean;
@@ -109,7 +112,7 @@ type EstadoRecorrido = {
     modo: ModoAlerta,
   ) => Promise<Alerta>;
   responderCheckin: (respuesta: RespuestaCheckin, id: string) => Promise<void>;
-  terminarEmergencia: () => Promise<void>;
+  terminarEmergencia: () => Promise<ResultadoCierreEmergencia>;
   finalizarRecorridoActual: () => Promise<ResumenRecorrido>;
   recargarPendientes: () => Promise<void>;
 };
@@ -723,30 +726,40 @@ export function RecorridoProvider({ children }: { children: ReactNode }) {
     }
   }, [iniciarEmergencia, recorridoId]);
 
-  const terminarEmergencia = useCallback(async () => {
+  const terminarEmergencia = useCallback(async (): Promise<ResultadoCierreEmergencia> => {
     const alerta = alertaActualRef.current;
 
-    if (!alerta || !recorridoId) return;
+    if (!alerta || !recorridoId) throw new Error("No hay una emergencia activa para cerrar.");
 
-    await guardarAlertaLocal(null).catch(console.warn);
-    cerradas.current.add(alerta.client_event_id ?? alerta.id);
-    alertaActualRef.current = null;
-    noRecuperarAlertaRef.current = true;
-    setAlertaActiva(null);
-    setModoAlarma(null);
-    setCheckin(null);
-
+    let resultado: ResultadoCierreEmergencia = "sincronizado";
     try {
       await terminarEmergenciaRecorrido(alerta.id, recorridoId);
     } catch {
-      await encolarEventoOffline("terminar_emergencia", 1, {
+      const evento = await encolarEventoOffline("terminar_emergencia", 1, {
         alertaId: alerta.id,
         clientEventId: alerta.client_event_id,
         recorridoId,
       });
+      if (evento.id <= 0) {
+        throw new Error("No se pudo guardar el cierre en este dispositivo. Inténtalo de nuevo.");
+      }
+      resultado = "pendiente";
     } finally {
       await recargarPendientes();
     }
+
+    const clave = alerta.client_event_id ?? alerta.id;
+    cerradas.current.add(clave);
+    const actual = alertaActualRef.current;
+    if (!actual || (actual.client_event_id ?? actual.id) === clave) {
+      alertaActualRef.current = null;
+      noRecuperarAlertaRef.current = true;
+      setAlertaActiva(null);
+      setModoAlarma(null);
+      setCheckin(null);
+      await guardarAlertaLocal(null).catch(console.warn);
+    }
+    return resultado;
   }, [recargarPendientes, recorridoId]);
 
   const limpiarRecorrido = useCallback(async () => {
@@ -794,6 +807,7 @@ export function RecorridoProvider({ children }: { children: ReactNode }) {
       recuperando,
       resumenFinal,
       red,
+      gpsLocalDisponible: gps && permisos && trackingActivo,
       requisitosOk,
       faltantes,
       verificando,
@@ -847,6 +861,9 @@ export function RecorridoProvider({ children }: { children: ReactNode }) {
       respondiendoCheckin,
       revalidar,
       red,
+      gps,
+      permisos,
+      trackingActivo,
       requisitosOk,
       sacudidasNecesarias,
       segundoPlanoActivo,

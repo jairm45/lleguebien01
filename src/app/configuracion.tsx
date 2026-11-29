@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { supabase } from "../services/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Aviso, useOperacion } from "../components/seguidor/Controles";
 import { cabeceraEstudiante } from "../styles/CabeceraEstudianteStyles";
 import { styles } from "../styles/ConfiguracionStyles";
 
@@ -25,6 +26,7 @@ export default function ConfiguracionScreen() {
   const [contactoTelefono, setContactoTelefono] = useState("");
   const [contactoEmail, setContactoEmail] = useState("");
   const [cargando, setCargando] = useState(true);
+  const { ocupado: guardando, ejecutar, error: errorGuardado } = useOperacion();
 
   useEffect(() => {
     const cargarConfig = async () => {
@@ -53,16 +55,13 @@ export default function ConfiguracionScreen() {
 
   const guardarConfig = async () => {
     if (!contactoNombre || !contactoTelefono || !contactoEmail) {
-      return Alert.alert(
-        "Error",
-        "Por favor completa todos los datos del contacto de emergencia.",
-      );
+      throw new Error("Completa todos los datos del contacto de emergencia.");
     }
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return Alert.alert("Error", "No hay sesión activa");
+    if (!user) throw new Error("No hay sesión activa.");
 
     const { error } = await supabase.from("configuracion_sensores").upsert({
       id_usuario: user.id,
@@ -73,11 +72,9 @@ export default function ConfiguracionScreen() {
       contacto_email: contactoEmail,
     });
 
-    if (error) Alert.alert("Error", error.message);
-    else {
-      Alert.alert("¡Guardado!", "Tu configuración se ha actualizado.");
-      router.back();
-    }
+    if (error) throw new Error(error.message);
+    Alert.alert("¡Guardado!", "Tu configuración se ha actualizado.");
+    router.back();
   };
 
   if (cargando) {
@@ -127,15 +124,21 @@ export default function ConfiguracionScreen() {
                 <Text style={styles.label}>Número de sacudidas</Text>
                 <View style={styles.stepper}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Disminuir el número de sacudidas"
+                    disabled={guardando || sacudidas <= 1}
                     style={styles.stepButton}
-                    onPress={() => setSacudidas(Math.max(1, sacudidas - 1))}
+                    onPress={() => setSacudidas((valor) => Math.max(1, valor - 1))}
                   >
                     <Text style={styles.stepButtonText}>-</Text>
                   </TouchableOpacity>
                   <Text style={styles.value}>{sacudidas}</Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Aumentar el número de sacudidas"
+                    disabled={guardando}
                     style={styles.stepButton}
-                    onPress={() => setSacudidas(sacudidas + 1)}
+                    onPress={() => setSacudidas((valor) => valor + 1)}
                   >
                     <Text style={styles.stepButtonText}>+</Text>
                   </TouchableOpacity>
@@ -152,17 +155,23 @@ export default function ConfiguracionScreen() {
                 <Text style={styles.label}>Segundos de espera</Text>
                 <View style={styles.stepper}>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Disminuir los segundos para cancelar la alerta"
+                    disabled={guardando || tiempoCancelacion <= 3}
                     style={styles.stepButton}
                     onPress={() =>
-                      setTiempoCancelacion(Math.max(3, tiempoCancelacion - 1))
+                      setTiempoCancelacion((valor) => Math.max(3, valor - 1))
                     }
                   >
                     <Text style={styles.stepButtonText}>-</Text>
                   </TouchableOpacity>
                   <Text style={styles.value}>{tiempoCancelacion}</Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Aumentar los segundos para cancelar la alerta"
+                    disabled={guardando}
                     style={styles.stepButton}
-                    onPress={() => setTiempoCancelacion(tiempoCancelacion + 1)}
+                    onPress={() => setTiempoCancelacion((valor) => valor + 1)}
                   >
                     <Text style={styles.stepButtonText}>+</Text>
                   </TouchableOpacity>
@@ -184,6 +193,7 @@ export default function ConfiguracionScreen() {
                   style={styles.input}
                   placeholder="Nombre del contacto"
                   value={contactoNombre}
+                  editable={!guardando}
                   onChangeText={setContactoNombre}
                 />
               </View>
@@ -200,6 +210,7 @@ export default function ConfiguracionScreen() {
                   placeholder="Número de teléfono"
                   keyboardType="phone-pad"
                   value={contactoTelefono}
+                  editable={!guardando}
                   onChangeText={setContactoTelefono}
                 />
               </View>
@@ -219,18 +230,26 @@ export default function ConfiguracionScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={contactoEmail}
+                  editable={!guardando}
                   onChangeText={setContactoEmail}
                 />
               </View>
             </View>
 
-            <TouchableOpacity style={styles.button} onPress={guardarConfig}>
+            <Aviso mensaje={errorGuardado} />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ busy: guardando, disabled: guardando }}
+              style={styles.button}
+              onPress={() => void ejecutar(guardarConfig)}
+              disabled={guardando}
+            >
               <MaterialCommunityIcons
                 name="content-save-outline"
                 size={20}
                 color="#FFF"
               />
-              <Text style={styles.buttonText}>Guardar configuración</Text>
+              <Text style={styles.buttonText}>{guardando ? "Guardando…" : "Guardar configuración"}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

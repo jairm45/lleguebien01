@@ -35,6 +35,7 @@ export const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   input: { flex: 1, fontSize: 16, color: "#20234F", marginLeft: 10 },
+  pinInput: { minHeight: 48, marginLeft: 0 },
   button: {
     backgroundColor: "#1ABC9C",
     flexDirection: "row",

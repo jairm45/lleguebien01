@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Aviso, useOperacion } from "../components/seguidor/Controles";
 import { supabase } from "../services/supabase";
 import { cabeceraEstudiante } from "../styles/CabeceraEstudianteStyles";
 import { styles } from "../styles/EditarPerfilStyles";
@@ -24,6 +25,7 @@ export default function EditarPerfil() {
   const [universidad, setUniversidad] = useState("");
   const [direccion, setDireccion] = useState("");
   const [cargando, setCargando] = useState(true);
+  const { ocupado: guardando, ejecutar, error: errorGuardado } = useOperacion();
 
   useEffect(() => {
     const cargarDatos = async () => {
@@ -53,13 +55,13 @@ export default function EditarPerfil() {
 
   const guardarCambios = async () => {
     if (!nombreCompleto) {
-      return Alert.alert("Error", "El nombre no puede estar vacío.");
+      throw new Error("El nombre no puede estar vacío.");
     }
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return Alert.alert("Error", "No hay sesión activa");
+    if (!user) throw new Error("No hay sesión activa.");
 
     const { error } = await supabase
       .from("perfiles")
@@ -73,12 +75,9 @@ export default function EditarPerfil() {
       })
       .eq("id", user.id);
 
-    if (error) {
-      Alert.alert("Error", error.message);
-    } else {
-      Alert.alert("¡Éxito!", "Tus datos se actualizaron correctamente.");
-      router.back(); // Volver a la pantalla de perfil
-    }
+    if (error) throw new Error(error.message);
+    Alert.alert("¡Éxito!", "Tus datos se actualizaron correctamente.");
+    router.back();
   };
 
   if (cargando) {
@@ -124,6 +123,7 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="Nombre completo"
               value={nombreCompleto}
+              editable={!guardando}
               onChangeText={setNombreCompleto}
             />
           </View>
@@ -140,6 +140,7 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="País"
               value={pais}
+              editable={!guardando}
               onChangeText={setPais}
             />
           </View>
@@ -156,6 +157,7 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="Ciudad"
               value={ciudad}
+              editable={!guardando}
               onChangeText={setCiudad}
             />
           </View>
@@ -172,6 +174,7 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="Teléfono"
               value={telefono}
+              editable={!guardando}
               onChangeText={setTelefono}
               keyboardType="phone-pad"
             />
@@ -189,6 +192,7 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="Universidad"
               value={universidad}
+              editable={!guardando}
               onChangeText={setUniversidad}
             />
           </View>
@@ -205,27 +209,32 @@ export default function EditarPerfil() {
               style={styles.input}
               accessibilityLabel="Dirección"
               value={direccion}
+              editable={!guardando}
               onChangeText={setDireccion}
             />
           </View>
 
+          <Aviso mensaje={errorGuardado} />
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityState={{ busy: guardando, disabled: guardando }}
             style={styles.button}
-            onPress={guardarCambios}
+            onPress={() => void ejecutar(guardarCambios)}
+            disabled={guardando}
           >
             <MaterialCommunityIcons
               name="content-save-outline"
               size={20}
               color="#FFF"
             />
-            <Text style={styles.buttonText}>Guardar cambios</Text>
+            <Text style={styles.buttonText}>{guardando ? "Guardando…" : "Guardar cambios"}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.backButton}
             onPress={() => router.back()}
+            disabled={guardando}
           >
             <Text style={styles.backText}>Cancelar</Text>
           </TouchableOpacity>

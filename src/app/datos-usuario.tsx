@@ -4,6 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -65,10 +67,10 @@ export default function DatosUsuario() {
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: margen.bottom }]}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
       <View style={[cabeceraEstudiante.fondo, { height: margen.top }]} />
-      <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+      <ScrollView contentContainerStyle={styles.scroll} bounces={false} keyboardShouldPersistTaps="handled">
         <CabeceraRegistroEstudiante
           titulo="Ubicación y estudios"
           subtitulo="Último paso antes de empezar."
@@ -85,6 +87,7 @@ export default function DatosUsuario() {
               style={styles.icon}
             />
             <TextInput
+              accessibilityLabel="País"
               style={styles.input}
               placeholder="Escribe aquí"
               placeholderTextColor="#999"
@@ -102,6 +105,7 @@ export default function DatosUsuario() {
               style={styles.icon}
             />
             <TextInput
+              accessibilityLabel="Ciudad"
               style={styles.input}
               placeholder="Escribe aquí"
               placeholderTextColor="#999"
@@ -119,6 +123,7 @@ export default function DatosUsuario() {
               style={styles.icon}
             />
             <TextInput
+              accessibilityLabel="Universidad"
               style={styles.input}
               placeholder="Escribe aquí"
               placeholderTextColor="#999"
@@ -136,6 +141,7 @@ export default function DatosUsuario() {
               style={styles.icon}
             />
             <TextInput
+              accessibilityLabel="Dirección"
               style={styles.input}
               placeholder="Escribe aquí"
               placeholderTextColor="#999"
@@ -162,6 +168,6 @@ export default function DatosUsuario() {
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

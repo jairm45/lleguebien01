@@ -4,7 +4,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -24,6 +26,7 @@ import { styles } from "../../styles/EmergenciaStyles";
 const RADIO = 88;
 const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
 const DURACION_PRESION_MS = 3000;
+const accionesSosAndroid = [{ name: "activate" }];
 
 export default function SosScreen() {
   const insets = useSafeAreaInsets();
@@ -42,6 +45,9 @@ export default function SosScreen() {
   const [cargandoSeguidores, setCargandoSeguidores] = useState(true);
   const [progreso, setProgreso] = useState(0);
   const [presionando, setPresionando] = useState(false);
+  const [activando, setActivando] = useState(false);
+  const cambioModoBloqueado = activando || presionando;
+  const sonoroBloqueado = rapido || cambioModoBloqueado;
 
   const intervaloRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const disparadoRef = useRef(false);
@@ -89,6 +95,11 @@ export default function SosScreen() {
 
     disparadoRef.current = true;
     detenerPresion();
+    setPresionando(false);
+    setActivando(true);
+    if (Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(`Activando SOS en modo ${modo}.`);
+    }
 
     void Haptics.notificationAsync(
       Haptics.NotificationFeedbackType.Warning,
@@ -102,7 +113,7 @@ export default function SosScreen() {
       router.replace({ pathname: "/recorrido/emergencia", params: { modo } });
     } catch (error) {
       disparadoRef.current = false;
-      setPresionando(false);
+      setActivando(false);
       setProgreso(0);
 
       Alert.alert(
@@ -110,6 +121,19 @@ export default function SosScreen() {
         error instanceof Error ? error.message : "Inténtalo de nuevo.",
       );
     }
+  };
+
+  const confirmarActivacion = () => {
+    if (disparadoRef.current) return;
+    detenerPresion();
+    Alert.alert(
+      `Activar SOS en modo ${modo}`,
+      "Se iniciará la emergencia y se avisará a tus seguidores.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Activar SOS", onPress: () => void disparar() },
+      ],
+    );
   };
 
   const iniciarPresion = () => {
@@ -129,11 +153,6 @@ export default function SosScreen() {
       setProgreso(avance);
 
       if (avance >= 1) {
-        if (intervaloRef.current) {
-          clearInterval(intervaloRef.current);
-          intervaloRef.current = null;
-        }
-        setPresionando(false);
         void disparar();
       }
     }, 50);
@@ -162,7 +181,8 @@ export default function SosScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Modo sonoro"
-            disabled={rapido}
+            accessibilityState={{ selected: modo === "sonoro", disabled: sonoroBloqueado }}
+            disabled={sonoroBloqueado}
             onPress={() => setModo("sonoro")}
             style={[
               styles.modeCard,
@@ -181,6 +201,8 @@ export default function SosScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Modo silencioso"
+            accessibilityState={{ selected: modo === "silencioso", disabled: cambioModoBloqueado }}
+            disabled={cambioModoBloqueado}
             onPress={() => setModo("silencioso")}
             style={[
               styles.modeCard,
@@ -258,7 +280,13 @@ export default function SosScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Botón SOS, mantener presionado"
+            accessibilityLabel={activando ? `Activando SOS en modo ${modo}` : `Activar SOS en modo ${modo}`}
+            accessibilityHint="Abre una confirmación antes de activar la emergencia"
+            accessibilityState={{ busy: activando, disabled: activando }}
+            accessibilityActions={Platform.OS === "android" ? accionesSosAndroid : undefined}
+            onAccessibilityAction={confirmarActivacion}
+            onAccessibilityTap={confirmarActivacion}
+            disabled={activando}
             onPressIn={iniciarPresion}
             onPressOut={detenerPresion}
             style={({ pressed }) => [
@@ -270,15 +298,18 @@ export default function SosScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.sosHint}>
-          Mantén presionado 3 segundos para activar la emergencia.
+        <Text accessibilityLiveRegion="polite" style={styles.sosHint}>
+          {activando
+            ? `Activando SOS en modo ${modo}…`
+            : "Mantén presionado 3 segundos para activar la emergencia."}
         </Text>
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cancelar SOS"
+          disabled={activando}
           onPress={() => router.dismissTo("/recorrido")}
-          style={styles.cancelLink}
+          style={[styles.cancelLink, activando && styles.pressed]}
         >
           <Text style={styles.cancelLinkText}>Cancelar</Text>
         </Pressable>

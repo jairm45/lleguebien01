@@ -1,16 +1,19 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
-  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Aviso, useOperacion } from "../../../components/seguidor/Controles";
 import { useEnlaceRecuperacion } from "../../../hooks/useEnlaceRecuperacion";
 import { supabase } from "../../../services/supabase";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { styles } from "../../../styles/RecuperarStyles";
 
 export default function NuevoPin() {
@@ -18,143 +21,75 @@ export default function NuevoPin() {
   const margen = useSafeAreaInsets();
   const [pin, setPin] = useState("");
   const [confirmarPin, setConfirmarPin] = useState("");
-  const [cargando, setCargando] = useState(false);
+  const entradaConfirmacion = useRef<ComponentRef<typeof TextInput>>(null);
+  const { ocupado, ejecutar, error } = useOperacion();
 
-  // Estado que controla si ya se completó el primer PIN
-  const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
+  async function guardarPin() {
+    if (enlace !== "listo") throw new Error("Abre un enlace de recuperación vigente.");
+    if (pin.length !== 6) throw new Error("El PIN debe tener 6 dígitos.");
+    if (pin !== confirmarPin) throw new Error("Los PIN no coinciden.");
 
-  const guardarPin = async () => {
-    if (enlace !== "listo") return Alert.alert("Revisa tu correo", "Abre un enlace de recuperación vigente.");
-    if (pin.length !== 6)
-      return Alert.alert("Error", "El PIN debe tener 6 dígitos.");
-    if (pin !== confirmarPin)
-      return Alert.alert("Error", "Los PIN no coinciden.");
-
-    setCargando(true);
-    const { error } = await supabase.auth.updateUser({ password: pin });
-    setCargando(false);
-
-    if (error) Alert.alert("Error", error.message);
-    else router.replace("/rol/recuperar/exito");
-  };
-
-  const volverAEditarPin = () => {
-    setMostrarConfirmacion(false);
-    setPin("");
-    setConfirmarPin("");
-  };
-
-  const renderBoxes = (value: string, active: boolean = false) => {
-    return (
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          marginTop: 10,
-        }}
-      >
-        {Array.from({ length: 6 }).map((_, i) => (
-          <View
-            key={i}
-            style={{
-              width: 45,
-              height: 50,
-              borderRadius: 10,
-              borderWidth: 1,
-              borderColor:
-                value.length > i ? "#F5A623" : active ? "#F5A623" : "#D9DDEF",
-              backgroundColor: active ? "#FFF3DF" : "#FFF",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ fontSize: 20, fontWeight: "700", color: "#1A1E3C" }}>
-              {value[i] || ""}
-            </Text>
-          </View>
-        ))}
-      </View>
-    );
-  };
+    const { error: fallo } = await supabase.auth.updateUser({ password: pin });
+    if (fallo) throw new Error(fallo.message);
+    router.replace("/rol/recuperar/exito");
+  }
 
   return (
-    <View style={[styles.container, { paddingBottom: margen.bottom }]}>
-      <View style={[styles.header, { paddingTop: margen.top + 18 }]}>
-        <Text style={styles.headerTitle}>Crea tu nuevo PIN</Text>
-        <Text style={styles.headerSubtitle}>
-          Elige 6 dígitos que puedas recordar.
-        </Text>
-      </View>
-      <View style={styles.body}>
-        {/* --- PRIMER PIN --- */}
-        <Text style={styles.label}>Nuevo PIN</Text>
-        {renderBoxes(pin, !mostrarConfirmacion)}
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <View style={[styles.header, { paddingTop: margen.top + 18 }]}>
+          <Text style={styles.headerTitle}>Crea tu nuevo PIN</Text>
+          <Text style={styles.headerSubtitle}>Elige 6 dígitos que puedas recordar.</Text>
+        </View>
 
-        {/* El primer input solo se muestra si NO estamos en confirmación */}
-        {!mostrarConfirmacion && (
-          <TextInput
-            style={{ position: "absolute", opacity: 0, height: 1, width: 1 }}
-            value={pin}
-            onChangeText={(text) => {
-              setPin(text);
-              if (text.length === 6) {
-                setMostrarConfirmacion(true);
-              }
-            }}
-            keyboardType="number-pad"
-            maxLength={6}
-            autoFocus
-          />
-        )}
+        <View style={[styles.body, { paddingBottom: margen.bottom + 25 }]}>
+          <Text style={styles.label}>Nuevo PIN</Text>
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={[styles.input, styles.pinInput]}
+              accessibilityLabel="Nuevo PIN de seis dígitos"
+              value={pin}
+              onChangeText={(valor) => setPin(valor.replace(/[^0-9]/g, ""))}
+              maxLength={6}
+              keyboardType="number-pad"
+              secureTextEntry
+              autoFocus
+              editable={!ocupado}
+              returnKeyType="next"
+              onSubmitEditing={() => entradaConfirmacion.current?.focus()}
+            />
+          </View>
 
-        {/* Botón para volver atrás */}
-        {mostrarConfirmacion && (
+          <Text style={styles.label}>Confirmar PIN</Text>
+          <View style={styles.inputContainer}>
+            <TextInput
+              ref={entradaConfirmacion}
+              style={[styles.input, styles.pinInput]}
+              accessibilityLabel="Confirmar nuevo PIN"
+              value={confirmarPin}
+              onChangeText={(valor) => setConfirmarPin(valor.replace(/[^0-9]/g, ""))}
+              maxLength={6}
+              keyboardType="number-pad"
+              secureTextEntry
+              editable={!ocupado}
+            />
+          </View>
+
+          <Aviso mensaje={error} />
           <TouchableOpacity
-            onPress={volverAEditarPin}
-            style={{ marginTop: 10, alignSelf: "flex-start" }}
+            accessibilityRole="button"
+            accessibilityState={{ busy: ocupado, disabled: ocupado }}
+            style={styles.button}
+            onPress={() => void ejecutar(guardarPin)}
+            disabled={ocupado}
           >
-            <Text style={{ color: "#F5A623", fontSize: 13, fontWeight: "600" }}>
-              ← Volver a editar el PIN
+            <MaterialCommunityIcons name="lock-check-outline" size={20} color="#FFF" />
+            <Text style={styles.buttonText}>
+              {enlace === "invalido" ? "Revisa el enlace de recuperación" : ocupado ? "Guardando…" : "Guardar nuevo PIN"}
             </Text>
           </TouchableOpacity>
-        )}
-
-        {/* --- SEGUNDO PIN --- */}
-        <Text
-          style={[styles.label, { marginTop: mostrarConfirmacion ? 20 : 30 }]}
-        >
-          Confirmar PIN
-        </Text>
-        {renderBoxes(confirmarPin, mostrarConfirmacion)}
-
-        {/* El segundo input solo se renderiza cuando el primero está completo */}
-        {mostrarConfirmacion && (
-          <TextInput
-            style={{ position: "absolute", opacity: 0, height: 1, width: 1 }}
-            value={confirmarPin}
-            onChangeText={setConfirmarPin}
-            keyboardType="number-pad"
-            maxLength={6}
-            autoFocus={true} // 👈 Esto fuerza el foco y el teclado
-          />
-        )}
-
-        {/* --- BOTÓN GUARDAR --- */}
-        <TouchableOpacity
-          style={[styles.button, { marginTop: mostrarConfirmacion ? 40 : 60 }]}
-          onPress={guardarPin}
-          disabled={cargando}
-        >
-          <MaterialCommunityIcons
-            name="lock-check-outline"
-            size={20}
-            color="#FFF"
-          />
-          <Text style={styles.buttonText}>
-            {enlace === "invalido" ? "Revisa el enlace de recuperación" : cargando ? "Guardando..." : "Guardar nuevo PIN"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

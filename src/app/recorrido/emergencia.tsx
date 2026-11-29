@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useRecorrido } from "../../context/RecorridoContext";
+import { useRecorrido, type ResultadoCierreEmergencia } from "../../context/RecorridoContext";
 import { avisarSalidaBloqueada } from "../../hooks/useGuardiaRecorrido";
 import { useAlarmaEmergencia } from "../../hooks/useAlarmaEmergencia";
 import { formatearDistancia } from "../../lib/recorrido";
@@ -46,9 +46,11 @@ export default function EmergenciaActivaScreen() {
   } = useRecorrido();
 
   const [silenciada, setSilenciada] = useState(false);
-  const [emergenciaTerminada, setEmergenciaTerminada] = useState(false);
+  const [cierre, setCierre] = useState<ResultadoCierreEmergencia | null>(null);
   const [terminando, setTerminando] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
+  const cierreEnCurso = useRef(false);
+  const emergenciaTerminada = cierre !== null;
 
   const entrada = useLocalSearchParams<{ modo?: string }>();
   const discreta = entrada.modo === "silencioso" || modoAlarma === "silencioso" ||
@@ -56,7 +58,7 @@ export default function EmergenciaActivaScreen() {
   const modo = discreta ? "silencioso" : alertaActiva?.modo ?? modoAlarma;
 
   const alarmaActiva =
-    Boolean(alertaActiva) && !recuperando && !silenciada && !emergenciaTerminada;
+    Boolean(alertaActiva) && !recuperando && !silenciada && !terminando && !emergenciaTerminada;
 
   useAlarmaEmergencia(alarmaActiva, modo);
 
@@ -75,15 +77,21 @@ export default function EmergenciaActivaScreen() {
   }, [enfocado, recorridoId, recuperando]);
 
   const terminar = async () => {
-    if (terminando) return;
+    if (cierreEnCurso.current) return;
 
+    cierreEnCurso.current = true;
     setTerminando(true);
-    setSilenciada(true);
-
-    await terminarEmergencia();
-
-    setTerminando(false);
-    setEmergenciaTerminada(true);
+    try {
+      setCierre(await terminarEmergencia());
+    } catch (error) {
+      Alert.alert(
+        "No se pudo terminar la emergencia",
+        error instanceof Error ? error.message : "Inténtalo de nuevo.",
+      );
+    } finally {
+      cierreEnCurso.current = false;
+      setTerminando(false);
+    }
   };
 
   const finalizarAhora = async () => {
@@ -111,7 +119,7 @@ export default function EmergenciaActivaScreen() {
     );
   }
 
-  if (!alertaActiva && !emergenciaTerminada) {
+  if (!alertaActiva && !emergenciaTerminada && !terminando) {
     return (
       <View
         style={[
@@ -128,6 +136,7 @@ export default function EmergenciaActivaScreen() {
           />
           <Text style={styles.emergencyTitle}>No hay emergencia activa</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.replace("/recorrido")}
             style={({ pressed }) => [
               styles.actionPrimary,
@@ -175,11 +184,13 @@ export default function EmergenciaActivaScreen() {
           <Text style={styles.emergencyTitle}>
             {emergenciaTerminada ? "Emergencia terminada" : "Emergencia activa"}
           </Text>
-          <Text style={styles.emergencySubtitle}>
-            {emergenciaTerminada
-              ? "Tu alerta fue cerrada."
+          <Text accessibilityLiveRegion="polite" style={styles.emergencySubtitle}>
+            {cierre
+              ? cierre === "pendiente"
+                ? "Cerrada en este dispositivo (sincronización pendiente)"
+                : "Cierre sincronizado"
               : modo === "sonoro"
-                ? "Alarma y seguimiento en vivo activos."
+                ? "Modo sonoro: el seguimiento continúa."
                 : "Modo discreto: seguimiento y aviso activos, sin sonido fuerte."}
           </Text>
         </View>
@@ -189,7 +200,7 @@ export default function EmergenciaActivaScreen() {
             {modo === "sonoro" ? (
               <View style={styles.alarmCard}>
                 <Text style={styles.alarmTitle}>
-                  {silenciada ? "Alarma silenciada" : "Alarma sonando"}
+                  {terminando ? "Terminando emergencia…" : silenciada ? "Alarma silenciada" : "Alarma sonando"}
                 </Text>
                 <Text style={styles.alarmText}>
                   {silenciada
@@ -201,10 +212,11 @@ export default function EmergenciaActivaScreen() {
                   accessibilityLabel={
                     silenciada ? "Reactivar alarma" : "Silenciar alarma"
                   }
+                  disabled={terminando}
                   onPress={() => setSilenciada((valor) => !valor)}
                   style={({ pressed }) => [
                     styles.silenceButton,
-                    pressed && styles.pressed,
+                    (pressed || terminando) && styles.pressed,
                   ]}
                 >
                   <Text style={styles.silenceButtonText}>
@@ -313,7 +325,7 @@ export default function EmergenciaActivaScreen() {
               <MaterialCommunityIcons
                 name="map-marker-path"
                 size={20}
-                color="#FFFFFF"
+                color="#1A1E3C"
               />
               <Text style={styles.actionPrimaryText}>
                 Volver al recorrido (mapa)
@@ -331,12 +343,12 @@ export default function EmergenciaActivaScreen() {
               ]}
             >
               {finalizando ? (
-                <ActivityIndicator color="#1A1E3C" size="small" />
+                <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <MaterialCommunityIcons
                   name="flag-checkered"
                   size={20}
-                  color="#1A1E3C"
+                  color="#FFFFFF"
                 />
               )}
               <Text style={styles.actionSecondaryText}>

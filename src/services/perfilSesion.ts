@@ -4,13 +4,21 @@ import { supabase } from "./supabase";
 export type PerfilSesion = {
   id: string; rol: "estudiante" | "seguidor"; email: string | null;
   identificacion: string | null; nombre_completo: string | null; telefono: string | null;
-  pais: string | null; ciudad: string | null; universidad: string | null; direccion: string | null;
+  pais: string | null; ciudad: string | null; universidad: string | null;
+  parentesco: string | null; direccion: string | null;
 };
 
+type CambiosPerfilSeguidor = Partial<Pick<PerfilSesion,
+  "identificacion" | "nombre_completo" | "telefono" | "pais" | "ciudad" | "parentesco" | "direccion"
+>>;
+
+type FilaPerfil = Omit<PerfilSesion, "parentesco"> & { parentesco?: string | null };
+
 export async function leerPerfil(id: string) {
+  // La lectura sigue disponible mientras se aplica la migración de parentesco.
   const { data, error } = await supabase.from("perfiles")
-    .select("id,rol,email,identificacion,nombre_completo,telefono,pais,ciudad,universidad,direccion")
-    .eq("id", id).maybeSingle<PerfilSesion>();
+    .select()
+    .eq("id", id).maybeSingle<FilaPerfil>();
   if (error) throw new Error("No se pudo consultar tu perfil. Revisa tu conexión.");
   // Solo se conserva el destino de arranque de la cuenta estudiantil, sin datos personales.
   const claveArranque = "lleguebien:inicioEstudiante:" + id;
@@ -19,7 +27,14 @@ export async function leerPerfil(id: string) {
   } else {
     await AsyncStorage.removeItem(claveArranque).catch(() => undefined);
   }
-  return data;
+  return data ? { ...data, parentesco: data.parentesco ?? null } : null;
+}
+
+export async function guardarPerfilSeguidor(id: string, cambios: CambiosPerfilSeguidor): Promise<PerfilSesion> {
+  const { data, error } = await supabase.from("perfiles").update(cambios)
+    .eq("id", id).eq("rol", "seguidor").select().single<FilaPerfil>();
+  if (error || !data) throw new Error("No se pudieron guardar tus datos.");
+  return { ...data, parentesco: data.parentesco ?? null };
 }
 
 export async function destinoEstudianteSinRed(id: string) {

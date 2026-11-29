@@ -37,11 +37,15 @@ export function MapaMapbox({
   vistaFamiliar,
   encuadre = 0,
   pulsar = true,
+  espacioInferior = 0,
 }: MapaMapboxProps) {
   const camara = useRef<Camera>(null);
   const inicial = useRef({ centerCoordinate: [centroInicial.longitude, centroInicial.latitude], zoomLevel: 16 });
   const [listo, setListo] = useState(false);
   const [estiloLocal, setEstiloLocal] = useState(false);
+  const [altoMapa, setAltoMapa] = useState(0);
+  const margenBase = altoMapa ? Math.max(4, Math.min(12, Math.round(altoMapa * 0.08))) : 8;
+  const margenOrnamentos = Math.min(Math.max(margenBase, espacioInferior), Math.max(8, altoMapa - 36));
   useEffect(() => {
     if (red) setEstiloLocal(false);
   }, [red]);
@@ -84,7 +88,7 @@ export function MapaMapbox({
     );
   }
 
-  return (
+  return <View style={styles.map} onLayout={({ nativeEvent }) => setAltoMapa(nativeEvent.layout.height)}>
     <MapView
       style={styles.map}
       onDidFinishLoadingStyle={() => setListo(true)}
@@ -95,8 +99,8 @@ export function MapaMapbox({
       styleURL={estiloLocal ? undefined : Mapbox.StyleURL.Street}
       styleJSON={estiloLocal ? ESTILO_LOCAL : undefined}
       localizeLabels={{ locale: "es" }}
-      logoPosition={{ bottom: 190, left: 12 }}
-      attributionPosition={{ bottom: 190, right: 12 }}
+      logoPosition={{ bottom: margenOrnamentos, left: 12 }}
+      attributionPosition={{ bottom: margenOrnamentos, right: 12 }}
     >
       <Camera ref={camara} defaultSettings={inicial.current} />
 
@@ -157,16 +161,16 @@ export function MapaMapbox({
       )}
 
       {destino && <PointAnnotation
-        id="destino-universidad"
+        id="destino"
         coordinate={[destino.longitude, destino.latitude]}
         anchor={{ x: 0.5, y: 0.5 }}
       >
         <View style={styles.marker}>
-          <MaterialCommunityIcons name={vistaFamiliar ? "map-marker" : "school"} size={20} color="#FFFFFF" />
+          <MaterialCommunityIcons name="map-marker" size={20} color="#FFFFFF" />
         </View>
       </PointAnnotation>}
     </MapView>
-  );
+  </View>;
 }
 
 const fallback = StyleSheet.create({

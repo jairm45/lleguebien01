@@ -4,9 +4,10 @@ export const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(10, 12, 30, 0.88)",
+  },
+  overlayContent: {
+    flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 28,
   },
   card: {
     backgroundColor: "#1A1E3C",
@@ -66,6 +67,7 @@ export const styles = StyleSheet.create({
     lineHeight: 46,
   },
   countdownUnit: {
+    flexShrink: 1,
     fontSize: 14,
     color: "#D8DAEF",
   },
@@ -86,6 +88,7 @@ export const styles = StyleSheet.create({
   },
   buttonBien: {
     minHeight: 58,
+    padding: 12,
     borderRadius: 16,
     backgroundColor: "#1ABC9C",
     flexDirection: "row",
@@ -96,24 +99,27 @@ export const styles = StyleSheet.create({
   buttonAyuda: {
     minHeight: 62,
     borderRadius: 16,
-    backgroundColor: "#E5484D",
+    backgroundColor: "#B83136",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingHorizontal: 12,
+    padding: 12,
   },
   buttonText: {
+    flexShrink: 1,
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "700",
   },
+  buttonBienText: { color: "#1A1E3C" },
   buttonAyudaWrap: {
+    flexShrink: 1,
     alignItems: "center",
     gap: 1,
   },
   buttonSubtext: {
-    color: "rgba(255, 255, 255, 0.82)",
+    color: "#FFFFFF",
     fontSize: 11,
   },
   footer: {

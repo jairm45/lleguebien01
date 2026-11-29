@@ -23,7 +23,7 @@ type EstadoSesion = {
   perfil: PerfilSesion | null;
   leyendoPerfil: boolean;
   errorPerfil: string | null;
-  actualizarPerfil: (id: string) => Promise<PerfilSesion | null>;
+  actualizarPerfil: (id: string, perfilGuardado?: PerfilSesion) => Promise<PerfilSesion | null>;
 };
 
 const SesionContext = createContext<EstadoSesion | undefined>(undefined);
@@ -75,10 +75,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const [lectura, guardarLectura] = useState<{ id: string; perfil: PerfilSesion | null; error: string | null } | null>(null);
   const revision = useRef(0);
-  const actualizarPerfil = useCallback(async (id: string) => {
+  const actualizarPerfil = useCallback(async (id: string, perfilGuardado?: PerfilSesion) => {
     const turno = ++revision.current;
     try {
-      const perfil = await leerPerfil(id);
+      const perfil = perfilGuardado?.id === id ? perfilGuardado : await leerPerfil(id);
       if (turno === revision.current) guardarLectura({ id, perfil, error: null });
       return perfil;
     } catch (error) {

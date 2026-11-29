@@ -107,16 +107,5 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
   buttonText: { color: "#FFF", fontSize: 18, fontWeight: "700" },
-  secondaryButton: {
-    backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#D9DDEF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: 56,
-    borderRadius: 16,
-    gap: 10,
-  },
-  secondaryButtonText: { color: "#1A1E3C", fontSize: 16, fontWeight: "700" },
+  headerSubtitleConfig: { color: "#535978", fontSize: 13, marginTop: 12 },
 });

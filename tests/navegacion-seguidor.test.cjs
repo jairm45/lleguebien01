@@ -24,6 +24,7 @@ function cargar(archivo, dependencias = {}) {
 }
 
 const navegacion = cargar("src/lib/navegacionSeguidor.ts");
+const accesoSeguidor = cargar("src/services/accesoSeguidor.ts");
 const recorridoId = "00000000-0000-4000-8000-000000000001";
 const alertaId = "00000000-0000-4000-8000-000000000002";
 const estudiante = { id: "estudiante", nombre_completo: "Prueba" };
@@ -81,9 +82,10 @@ function mapa(params, consulta = {}) {
   const deps = {
     "expo-location": {}, "expo-router": { router: { replace: d => reemplazos.push(d) },
       useLocalSearchParams: () => params, useFocusEffect: f => f() },
-    react: { useCallback: f => f, useMemo: f => f(), useEffect() {}, useState: x => [x, () => {}] },
-    "react-native": { ...nativos, Platform: { OS: "android" }, ScrollView: "ScrollView" },
+    react: { useCallback: f => f, useMemo: f => f(), useEffect() {}, useState: x => [typeof x === "function" ? x() : x, () => {}] },
+    "react-native": { ...nativos, Platform: { OS: "android" }, ScrollView: "ScrollView", StyleSheet: { create: x => x } },
     "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
+    "../../context/SesionContext": { useSesion: () => ({ session: { user: { id: "seguidor" } } }) },
     "../../hooks/useConsultaSeguidor": { useConsultaSeguidor: () => consulta },
     "../../lib/recorrido": {}, "../../lib/navegacionSeguidor": navegacion,
     "../../services/seguimientoFamiliar": { consultaMapa: () => async () => consulta, zonaActual: () => null },
@@ -137,6 +139,76 @@ test("S08/S11 ofrecen reintentar y volver ante un fallo de lectura", () => {
   }
 });
 
+test("S08/S11 conservan el mapa ante un fallo temporal y lo retiran si pierden el acceso", () => {
+  const punto = { lat: 3.88, lng: -77.03, captured_at: new Date().toISOString() };
+  for (const esEmergencia of [true, false]) {
+    const datos = { ruta: { estado: esEmergencia ? "emergencia" : "activo" }, estudiante, puntos: [punto], alerta: null };
+    let intentos = 0;
+    const consulta = { datos, error: "Sin conexión", reintentar: () => intentos++ };
+    const vista = mapa({ recorridoId }, consulta).pantalla({ emergencia: esEmergencia });
+    const detalle = vista.type(vista.props);
+    const contenido = elementos(detalle.type(detalle.props));
+    assert.ok(contenido.some(n => n.type === "MapaMapbox"));
+    const estado = contenido.find(n => n.props.fecha);
+    assert.ok(elementos(estado.type(estado.props)).some(n => n.props.children === "Última ubicación conocida"));
+    contenido.find(n => n.props.titulo === "Reintentar").props.accion();
+    assert.equal(intentos, 1);
+
+    Object.assign(consulta, { accesoDenegado: true, error: "Vínculo revocado" });
+    const revocada = vista.type(vista.props);
+    assert.equal(revocada.type, "Pantalla");
+    assert.ok(elementos(revocada).some(n => n.props.children === "Vínculo revocado"));
+    assert.ok(!elementos(revocada).some(n => n.props.titulo === "Reintentar"));
+  }
+});
+
+test("La consulta del mapa conserva el último dato al fallar la red y lo borra ante una denegación", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let enfocar, estado, cambioVinculo, revision = 0;
+  const sesion = { user: { id: "seguidor" } };
+  const mapaAutorizado = { ruta: { id: recorridoId } };
+  const canal = {
+    on(_evento, filtro, recibir) {
+      if (filtro.table === "seguidores") cambioVinculo = recibir;
+      return this;
+    },
+    subscribe() {},
+  };
+  const { useConsultaSeguidor } = cargar("src/hooks/useConsultaSeguidor.ts", {
+    "expo-router": { useFocusEffect: f => { enfocar = f; } },
+    react: {
+      useCallback: f => f, useId: () => "mapa", useRef: x => ({ current: x }),
+      useState: x => x === 0
+        ? [revision, f => { revision = f(revision); }]
+        : [estado, f => { estado = typeof f === "function" ? f(estado) : f; }],
+    },
+    "react-native": { AppState: { addEventListener: () => ({ remove() {} }) } },
+    "../context/SesionContext": { useSesion: () => ({ session: sesion }) },
+    "../services/accesoSeguidor": accesoSeguidor,
+    "../services/supabase": { supabase: { channel: () => canal, removeChannel() {} } },
+  });
+  let fallo;
+  const cargarMapa = async () => { if (fallo) throw fallo; return mapaAutorizado; };
+  const leer = () => useConsultaSeguidor(cargarMapa, recorridoId);
+  leer();
+  const limpiar = enfocar();
+  await Promise.resolve();
+  assert.equal(leer().datos, mapaAutorizado);
+
+  fallo = new Error("Sin conexión");
+  cambioVinculo();
+  await Promise.resolve();
+  assert.equal(leer().datos, mapaAutorizado);
+  assert.equal(leer().error, "Sin conexión");
+
+  fallo = new accesoSeguidor.AccesoSeguidorDenegado("Vínculo revocado");
+  cambioVinculo();
+  await Promise.resolve();
+  assert.equal(leer().datos, undefined);
+  assert.equal(leer().accesoDenegado, true);
+  limpiar();
+});
+
 test("S11 resuelve solo la alerta activa de ese recorrido y respeta los resultados vacíos de RLS", async () => {
   const tablas = { recorridos: [{ id: recorridoId, id_usuario: estudiante.id }], alertas: [
     { id: "otra", id_recorrido: "otro-recorrido", estado: "activa" },
@@ -150,14 +222,17 @@ test("S11 resuelve solo la alerta activa de ese recorrido y respeta los resultad
   } };
   const { consultaMapa } = cargar("src/services/seguimientoFamiliar.ts", {
     "./supabase": { supabase }, "./seguidores": { estudiantesSeguidos: async () => [estudiante] }, "../lib/recorrido": {},
+    "./accesoSeguidor": accesoSeguidor,
   });
-  assert.equal((await consultaMapa(recorridoId, undefined, true)()).alerta.id, alertaId);
-  await assert.rejects(consultaMapa(recorridoId, "otra", true), /alerta.*disponible/);
+  const leer = consultaMapa(recorridoId, undefined, true);
+  assert.equal((await leer()).alerta.id, alertaId);
+  await assert.rejects(consultaMapa(recorridoId, "otra", true), accesoSeguidor.AccesoSeguidorDenegado);
   tablas.alertas[1].estado = "terminada";
+  assert.equal((await leer()).alerta.estado, "terminada");
   assert.equal((await consultaMapa(recorridoId, alertaId, true)()).alerta.estado, "terminada");
   await assert.rejects(consultaMapa(recorridoId, undefined, true), /alerta.*disponible/);
   tablas.recorridos = [];
-  await assert.rejects(consultaMapa(recorridoId)(), /recorrido.*disponible/);
+  await assert.rejects(leer(), accesoSeguidor.AccesoSeguidorDenegado);
 });
 
 test("S08/S11 están en la pila y Atrás conserva las pestañas de origen", () => {
@@ -170,7 +245,7 @@ test("S08/S11 están en la pila y Atrás conserva las pestañas de origen", () =
   });
   assert.equal(padre.unstable_settings.initialRouteName, "(tabs)");
   assert.equal(padre.default().type, Stack);
-  assert.deepEqual(elementos(padre.default().props.children).map(n => n.props.name), ["(tabs)", "seguimiento", "emergencia"]);
+  assert.deepEqual(elementos(padre.default().props.children).map(n => n.props.name), ["(tabs)", "editar-perfil", "seguimiento", "emergencia"]);
   const tabs = cargar("src/app/seguidor/(tabs)/_layout.tsx", {
     "expo-router": { Tabs }, "@expo/vector-icons/MaterialCommunityIcons": {}, "../../../components/seguidor/Controles": controles,
   }).default();

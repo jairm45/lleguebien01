@@ -47,6 +47,7 @@ export default function RecorridoActivoScreen() {
     destino,
     recuperando,
     red,
+    gpsLocalDisponible,
     requisitosOk,
     faltantes,
     ubicacionActual,
@@ -90,6 +91,8 @@ export default function RecorridoActivoScreen() {
   const [rutaAproximada, setRutaAproximada] = useState(false);
   const [errorZonas, setErrorZonas] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
+  const [altoTarjeta, setAltoTarjeta] = useState<number | null>(null);
+  const [altoPanel, setAltoPanel] = useState<number | null>(null);
 
   const accion = useLocalSearchParams<{ recorridoId?: string; ayudaCheckin?: string; intencion?: string }>();
   const atendiendo = useRef<string | null>(null);
@@ -199,6 +202,17 @@ export default function RecorridoActivoScreen() {
   const hayBanners = Boolean(
     (enZonaRiesgo && zonaPrincipal) || !requisitosOk,
   );
+  const gpsActivo = gpsLocalDisponible && Boolean(ubicacionActual);
+  const estadoGps = !gpsLocalDisponible
+    ? "GPS local no disponible"
+    : gpsActivo ? "GPS local activo" : "Buscando señal GPS…";
+  const estadoEnvio = !red
+    ? "Sin conexión al servidor"
+    : enviando || pendientesOffline > 0
+      ? "Sincronizando ubicación…"
+      : gpsActivo ? "Compartiendo ubicación" : "Esperando ubicación para compartir";
+  const margenSuperior = insets.top + 12;
+  const margenInferior = insets.bottom + 12;
 
   const manejarLlegada = async () => {
     if (!recorridoId || finalizando) return;
@@ -217,6 +231,13 @@ export default function RecorridoActivoScreen() {
           : "Inténtalo de nuevo.",
       );
     }
+  };
+
+  const confirmarLlegada = () => {
+    Alert.alert("¿Ya llegaste?", "Al confirmar, se cerrará el recorrido y dejarás de compartir tu ubicación.", [
+      { text: "Seguir en recorrido", style: "cancel" },
+      { text: "Confirmar llegada", onPress: () => void manejarLlegada() },
+    ]);
   };
 
   useEffect(() => {
@@ -261,10 +282,14 @@ export default function RecorridoActivoScreen() {
         centroInicial={ubicacionActual ?? destino}
         ubicacionActual={ubicacionActual}
         seguirUsuario={seguirUsuario}
+        espacioInferior={margenInferior + (altoPanel ?? 0) + 8}
         onMoverMapa={() => setSeguirUsuario(false)}
       />
 
-      <View style={[styles.topCard, { top: insets.top + 12 }]}>
+      <View
+        style={[styles.topCard, { top: margenSuperior }]}
+        onLayout={({ nativeEvent }) => setAltoTarjeta(nativeEvent.layout.height)}
+      >
         <View style={styles.topRow}>
           <View style={styles.topInfo}>
             <Text style={styles.eta}>{duracionSegundos ? eta : "Recorrido en curso"}</Text>
@@ -275,8 +300,8 @@ export default function RecorridoActivoScreen() {
             </Text>
 
             <View style={styles.liveRow}>
-              <View style={styles.liveDot} />
-              <Text style={styles.liveText}>{ubicacionActual ? "Ubicación GPS" : "Buscando señal GPS…"}</Text>
+              <View style={[styles.liveDot, !gpsActivo && styles.gpsInactivo]} />
+              <Text style={styles.liveText}>{estadoGps}</Text>
             </View>
 
             {rutaAproximada ? (
@@ -308,8 +333,8 @@ export default function RecorridoActivoScreen() {
         </View>
       </View>
 
-      {hayBanners ? (
-        <View style={[styles.bannersContainer, { top: insets.top + 198 }]}>
+      {hayBanners && altoTarjeta !== null ? (
+        <View style={[styles.bannersContainer, { top: margenSuperior + altoTarjeta + 8 }]}>
           {enZonaRiesgo && zonaPrincipal ? (
             <View style={styles.riskBanner}>
               <MaterialCommunityIcons
@@ -344,22 +369,17 @@ export default function RecorridoActivoScreen() {
         </View>
       ) : null}
 
-      {!seguirUsuario && ubicacionActual && (
-        <Pressable accessibilityRole="button" style={[styles.recentrar, { bottom: insets.bottom + 195 }]}
+      {!seguirUsuario && ubicacionActual && altoPanel !== null && (
+        <Pressable accessibilityRole="button" style={[styles.recentrar, { bottom: margenInferior + altoPanel + 8 }]}
           onPress={() => setSeguirUsuario(true)}>
           <Text style={styles.buttonText}>Recentrar</Text>
         </Pressable>
       )}
-      <View style={[styles.bottomPanel, { bottom: insets.bottom + 12 }]}>
-        <View style={styles.bottomRow}>
-          <View style={styles.liveBadge}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveBadgeText}>En vivo</Text>
-          </View>
-          <Text style={styles.bottomText}>
-            {!red ? "Sin conexión al servidor" : !requisitosOk ? "Esperando GPS o permiso" : enviando ? "Sincronizando ubicación..." : "Compartiendo ubicación"}
-          </Text>
-        </View>
+      <View
+        style={[styles.bottomPanel, { bottom: margenInferior }]}
+        onLayout={({ nativeEvent }) => setAltoPanel(nativeEvent.layout.height)}
+      >
+        <Text accessibilityLiveRegion="polite" style={styles.estadoEnvio}>{estadoEnvio}</Text>
 
         <Text style={styles.bottomText}>
           El GPS actualiza el mapa aunque no tengas internet.
@@ -387,22 +407,22 @@ export default function RecorridoActivoScreen() {
             accessibilityRole="button"
             accessibilityLabel="Ya llegué"
             disabled={finalizando}
-            onPress={() => void manejarLlegada()}
+            onPress={confirmarLlegada}
             style={({ pressed }) => [
               styles.arrivedButton,
               (pressed || finalizando) && { opacity: 0.75 },
             ]}
           >
             {finalizando ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color="#1A1E3C" size="small" />
             ) : (
               <MaterialCommunityIcons
                 name="check-circle-outline"
                 size={20}
-                color="#FFFFFF"
+                color="#1A1E3C"
               />
             )}
-            <Text style={styles.buttonText}>
+            <Text style={[styles.buttonText, styles.arrivedText]}>
               {finalizando ? "Finalizando..." : "Ya llegué"}
             </Text>
           </Pressable>

@@ -49,6 +49,7 @@ export const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   input: { flex: 1, fontSize: 16, color: "#1A1E3C", marginLeft: 10 },
+  pinInput: { minHeight: 48, marginLeft: 0 },
   pinContainer: {
     flexDirection: "row",
     justifyContent: "space-between",

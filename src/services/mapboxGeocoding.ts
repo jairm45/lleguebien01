@@ -18,26 +18,30 @@ type FeatureGeocoding = {
   center?: [number, number];
 };
 
-type RespuestaGeocoding = {
-  features?: FeatureGeocoding[];
-};
+type RespuestaGeocoding = { features: FeatureGeocoding[] };
 
-async function consultarMapbox(url: string): Promise<RespuestaGeocoding | null> {
+async function consultarMapbox(url: string): Promise<RespuestaGeocoding> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const respuesta = await fetch(url, { signal: controller.signal });
+    const respuesta = await fetch(url, { signal: controller.signal }).catch(() => {
+      throw new Error(controller.signal.aborted
+        ? "La búsqueda tardó demasiado."
+        : "No pudimos conectarnos al buscador. Revisa tu conexión.");
+    });
 
     if (!respuesta.ok) {
-      console.warn(`[mapbox-geocoding] HTTP ${respuesta.status}`);
-      return null;
+      throw new Error("El buscador no está disponible en este momento.");
     }
 
-    return (await respuesta.json()) as RespuestaGeocoding;
-  } catch (error) {
-    console.warn("[mapbox-geocoding] Error de red", error);
-    return null;
+    const data = (await respuesta.json().catch(() => null)) as RespuestaGeocoding | null;
+    if (!Array.isArray(data?.features)) {
+      throw new Error(controller.signal.aborted
+        ? "La búsqueda tardó demasiado."
+        : "El buscador devolvió una respuesta inválida.");
+    }
+    return data;
   } finally {
     clearTimeout(timeout);
   }
@@ -49,7 +53,8 @@ export async function buscarLugaresMapbox(
 ): Promise<LugarMapbox[]> {
   const texto = query.trim();
 
-  if (!texto || !MAPBOX_TOKEN) return [];
+  if (!texto) return [];
+  if (!MAPBOX_TOKEN) throw new Error("El buscador no está disponible en esta versión.");
 
   const punto = proximidad ?? BUENAVENTURA;
   const url =
@@ -60,8 +65,6 @@ export async function buscarLugaresMapbox(
     `&access_token=${encodeURIComponent(MAPBOX_TOKEN)}`;
 
   const data = await consultarMapbox(url);
-
-  if (!data?.features?.length) return [];
 
   return data.features.flatMap((feature) => {
     const center = feature.center;
@@ -100,7 +103,7 @@ export async function obtenerDireccionDesdeCoordenadas(
     `?language=es&limit=1&types=address,poi,place,locality,neighborhood` +
     `&access_token=${encodeURIComponent(MAPBOX_TOKEN)}`;
 
-  const data = await consultarMapbox(url);
+  const data = await consultarMapbox(url).catch(() => null);
   const feature = data?.features?.[0];
 
   return feature?.place_name ?? feature?.address ?? null;

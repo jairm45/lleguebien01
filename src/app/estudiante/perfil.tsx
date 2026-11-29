@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Alert,
   ScrollView,
@@ -10,6 +10,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSesion } from "../../context/SesionContext";
+import { leerPerfil, type PerfilSesion } from "../../services/perfilSesion";
 import { supabase } from "../../services/supabase";
 import { olvidarRecorridoVerificado } from "../../services/recorridos";
 import { eliminarTokenPush } from "../../services/notificacionesPush";
@@ -22,34 +24,20 @@ import { styles } from "../../styles/PerfilStyles";
 
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
-  const [perfil, setPerfil] = useState<any>(null);
+  const usuarioId = useSesion().session?.user.id;
+  const [perfilLeido, setPerfil] = useState<PerfilSesion | null>(null);
   const [cargando, setCargando] = useState(true);
+  const perfil = perfilLeido?.id === usuarioId ? perfilLeido : null;
 
-  useEffect(() => {
-    const obtenerPerfil = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        const { data, error } = await supabase
-          .from("perfiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-
-        if (error) {
-          console.error(error);
-          Alert.alert("Error", "No se pudo cargar el perfil.");
-        } else {
-          setPerfil(data);
-        }
-      }
-      setCargando(false);
-    };
-
-    obtenerPerfil();
-  }, []);
+  useFocusEffect(useCallback(() => {
+    if (!usuarioId) return;
+    let vigente = true;
+    void leerPerfil(usuarioId)
+      .then((datos) => { if (vigente) setPerfil(datos); })
+      .catch(() => { if (vigente) Alert.alert("Error", "No se pudo cargar el perfil."); })
+      .finally(() => { if (vigente) setCargando(false); });
+    return () => { vigente = false; };
+  }, [usuarioId]));
 
   const cerrarSesion = async () => {
     // Se elimina el token push mientras el JWT aún es válido.
@@ -89,7 +77,7 @@ export default function PerfilScreen() {
             <Text style={styles.avatarText}>{inicial}</Text>
           </View>
           <Text style={styles.name}>{nombreCompleto}</Text>
-          <Text style={styles.role}>Estudiante · cuenta de Google</Text>
+          <Text style={styles.role}>Estudiante</Text>
         </View>
 
         <View style={styles.body}>

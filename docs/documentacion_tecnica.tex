@@ -1,0 +1,407 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[a4paper,hmargin=2.4cm,vmargin=2.3cm]{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage{hyperref}
+
+\definecolor{tinta}{HTML}{1A1E3C}
+\definecolor{verde}{HTML}{075D51}
+\definecolor{fondo}{HTML}{F3F7F6}
+\hypersetup{colorlinks=true,linkcolor=verde,urlcolor=verde,
+  pdftitle={Documentación Técnica de LleguéBien (lleguebien01)},
+  pdfsubject={Arquitectura, Backend, Flujo de Trabajo y Decisiones de Ingeniería}}
+\urlstyle{tt}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist[enumerate]{label=\arabic*.,leftmargin=*,itemsep=2pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\setcounter{tocdepth}{2}
+\renewcommand{\arraystretch}{1.18}
+\lstset{basicstyle=\small\ttfamily,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,breaklines=true,backgroundcolor=\color{fondo},
+  frame=single,rulecolor=\color{verde!35},xleftmargin=0.5em,xrightmargin=0.5em}
+\tcbset{colback=fondo,colframe=verde!60!black,colbacktitle=verde!60!black,
+  fonttitle=\bfseries,boxrule=0.6pt,arc=1.5mm}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{2.6cm}
+{\large Universidad del Pacífico\par}
+Buenaventura, Valle del Cauca, Colombia\par
+\vspace{2.1cm}
+{\color{tinta}\LARGE\bfseries Documentación Técnica — LleguéBien\par}
+{\large\texttt{(lleguebien01)}\par}
+\vspace{0.8cm}
+{\large Arquitectura, Backend, Flujo de Trabajo y Decisiones de Ingeniería\par}
+\vspace{1.9cm}
+{\large\bfseries Integrantes del equipo\par}
+\vspace{0.5cm}
+Freddy Jair Mondragon Medina\par
+Hernando Tovar Alzate\par
+Helen Dayana Rivas Gonzalez\par
+Anyela Katerine Rentería\par
+Kelly Jhoana Mosquera Urbano\par
+\vfill
+\today
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\tableofcontents
+\clearpage
+
+\section{Objetivo y alcance del proyecto}
+
+LleguéBien permite que estudiantes de la Universidad del Pacífico, en Buenaventura, compartan un desplazamiento con personas de confianza. El \textbf{estudiante} elige un destino, inicia el seguimiento y confirma su llegada. El \textbf{familiar o seguidor} acepta una invitación para consultar el mapa y el historial, y puede recibir avisos de emergencia. Los dos teléfonos se comunican a través del servidor. El seguidor ve los cambios a medida que los datos del estudiante llegan al servicio.
+
+El desarrollo avanzó por fases. Cada fase agregó capacidades sobre la maqueta y las pantallas iniciales.
+
+\begin{longtable}{@{}P{0.12\linewidth}P{0.83\linewidth}@{}}
+\toprule
+\textbf{Fase} & \textbf{Resultado en el repositorio}\\
+\midrule\endhead
+1 & Primer recorrido funcional con mapa Mapbox, rutas peatonales, zonas de riesgo y comprobaciones antes de salir.\\
+2 & Cálculo espacial en la base de datos, validación de posiciones y resumen de llegada.\\
+2.5 & Recuperación de sesión, destinos guardados y selección de un punto en el mapa por búsqueda, toque o arrastre.\\
+3A & Emergencias sonoras o silenciosas, ubicación en segundo plano y registro local de eventos cuando se pierde internet.\\
+3B & Acceso rápido a SOS y pregunta pasiva «¿Estás bien?». El código y la migración existen. El funcionamiento en un entorno desplegado también depende de programar y configurar su monitor.\\
+4 & Invitaciones, cuentas de seguidor, mapa en vivo, historial y atención de emergencias. El mapa y el detalle de emergencia se abren encima de las pestañas del seguidor.\\
+\bottomrule
+\end{longtable}
+
+\section{Stack tecnológico}
+
+Una biblioteca añade funciones al programa. El manifiesto \path{package.json} declara las bibliotecas y los rangos de versiones permitidos. El archivo \path{package-lock.json} registra las versiones resueltas para repetir la instalación. En la tabla se distingue la declaración del manifiesto de la versión fijada cuando difieren.
+
+\begin{longtable}{@{}P{0.34\linewidth}P{0.61\linewidth}@{}}
+\toprule
+\textbf{Tecnología y versión} & \textbf{Qué es y para qué sirve en LleguéBien}\\
+\midrule\endhead
+React 19.3.0 y React Native 0.88.1 & React describe la interfaz mediante componentes. React Native los lleva al teléfono. Se usan para formularios, pestañas, controles de mapa y estados de emergencia.\\
+Expo \texttt{\textasciitilde58.1.0} y Expo Router \texttt{\textasciitilde58.0.33} & Expo aporta herramientas y módulos móviles. Expo Router convierte los archivos de \path{src/app/} en rutas. El proyecto usa Expo SDK 58.\\
+TypeScript \texttt{\textasciitilde6.0.3} & Añade tipos a JavaScript. Ayuda a comprobar, por ejemplo, la forma de las coordenadas y los parámetros de navegación antes de compilar.\\
+\path{@rnmapbox/maps} \texttt{\^{}10.3.18} y \path{expo-location} \texttt{\textasciitilde58.0.23} & Mapbox dibuja el mapa, el rastro y las zonas. Directions y Geocoding v5 aportan rutas a pie y búsqueda de lugares. Expo Location obtiene posiciones y gestiona sus permisos.\\
+Supabase JS \texttt{\^{}2.118.0} (resuelta 2.119.0) & Biblioteca de acceso al servicio Supabase. Gestiona sesión, consultas y suscripciones. Las funciones del servidor importan Supabase JS con referencia mayor \texttt{@2}.\\
+PostgreSQL 17.11 y PostGIS 3.3.7 & PostgreSQL guarda datos relacionados. PostGIS añade operaciones sobre puntos, rutas y áreas. Las versiones corresponden al catálogo consultado del entorno Supabase.\\
+Supabase Edge Functions y Nodemailer 6.9.16 & Las Edge Functions ejecutan código cuando reciben una solicitud, en infraestructura gestionada. El proyecto las usa para despachar avisos. Nodemailer prepara y entrega el correo al servidor SMTP.\\
+\path{expo-sqlite} \texttt{\textasciitilde58.0.18}, \path{expo-network} \texttt{\textasciitilde58.0.6} y \path{expo-task-manager} \texttt{\textasciitilde58.0.14} & SQLite es una base de datos en el teléfono. Guarda eventos pendientes. Expo Network informa sobre conectividad y Task Manager ejecuta las tareas registradas de ubicación y notificaciones.\\
+\path{expo-notifications} \texttt{\textasciitilde58.1.10}, \path{expo-sensors} \texttt{\textasciitilde58.0.5} y \path{expo-audio} \texttt{\textasciitilde58.0.12} & Presentan avisos, leen el acelerómetro y reproducen la alarma local, respectivamente.\\
+AsyncStorage 2.2.0 & Almacenamiento persistente de pares clave y valor. Conserva, entre otros datos, la sesión y el código de una invitación durante el acceso.\\
+\path{expo-dev-client} \texttt{\textasciitilde58.0.22} y \path{expo-build-properties} \texttt{\textasciitilde58.0.12} & Un \textit{Development Build} es una compilación de prueba de la app que incluye sus módulos nativos y puede conectarse a Metro, el servidor de desarrollo de JavaScript. Los complementos de Expo configuran el proyecto nativo al generarlo.\\
+EAS CLI \texttt{>=25.3.0}, Gradle y GitHub Actions & EAS ofrece compilación administrada con los perfiles de \path{eas.json}. Gradle empaqueta Android. GitHub Actions automatiza la compilación y publicación del APK en un flujo independiente de EAS.\\
+\bottomrule
+\end{longtable}
+
+\section{Arquitectura general}
+
+La app consulta Mapbox para cartografía, rutas y búsqueda. Por otra conexión accede a Supabase para gestionar cuentas y guardar o recibir los datos del recorrido. Supabase Realtime es el canal que anuncia cambios de las tablas a clientes suscritos. Un aviso Push es un mensaje que el sistema del teléfono puede mostrar fuera de la pantalla de la app. SMTP es el protocolo que usan los programas para entregar correo a un servidor de correo.
+
+\begin{lstlisting}
+ +--------------------------+        +---------------------------+
+ | App movil                |<------>| Mapbox                    |
+ | React Native + Expo      |        | mapa, rutas y busqueda     |
+ | SQLite en el telefono   |        +---------------------------+
+ +------------^-------------+
+              |
+              v
+ +--------------------------+        +---------------------------+
+ | Supabase                 |<------>| Edge Functions            |
+ | Auth / PostgreSQL        |        | despachan avisos y correo |
+ | PostGIS / Realtime       |        +---------+---------+-------+
+ +--------------------------+                  |         |
+                                               v         v
+                                          Expo Push   Gmail SMTP
+                                               |         |
+                                               v         v
+                                          Aviso movil   Correo
+\end{lstlisting}
+
+La ruta prevista y la posición observada cumplen funciones distintas. Mapbox aporta el trayecto sugerido. El GPS del teléfono aporta puntos que el servidor valida y usa para calcular lo que la persona recorrió. Cuando falta conexión, la cola local conserva los datos que quedan por sincronizar.
+
+\subsection{Mapa de carpetas}
+
+\begin{lstlisting}
+src/
+|-- app/            Pantallas y reglas de navegacion
+|-- components/     Controles, mapas y vistas reutilizables
+|-- context/        Sesion, recorrido y destino en memoria
+|-- hooks/          Deteccion, permisos, consultas y avisos
+|-- lib/            Calculos, sacudidas y parametros de rutas
+|-- services/       Acceso a datos, mapas, red y cola SQLite
+|-- styles/         Estilos de las pantallas
++-- tasks/          Tarea de ubicacion y recepcion de avisos
+supabase/functions/
+|-- enviar-alerta/
+|-- enviar-invitacion-seguidor/
+|-- monitor-recorridos-pasivos/
++-- _shared/        Helper de correo SMTP
+docs/              Migraciones SQL, datos semilla y guias
+\end{lstlisting}
+
+Un \textit{contexto} comparte estado entre pantallas. \path{SesionContext.tsx} conserva sesión y perfil. \path{RecorridoContext.tsx} coordina recorrido, GPS, alerta y finalización. \path{DestinoSeleccionContext.tsx} comparte la selección entre el formulario de salida y el mapa.
+
+Un \textit{hook} encapsula lógica que una pantalla puede reutilizar. \path{useRequisitosRecorrido.ts} comprueba ubicación, permiso y red. \path{useUbicacionRecorrido.ts} procesa las posiciones. \path{useGuardiaRecorrido.ts} protege la navegación mientras hay seguimiento activo. \path{useConsultaSeguidor.ts} refresca las lecturas del seguidor. \path{useAccionesNotificacion.ts} recibe y procesa toques en notificaciones. La tarea de segundo plano vive en \path{src/tasks/backgroundLocationTask.ts}.
+
+\subsection{Rutas y pantallas}
+
+Las rutas salen de los archivos dentro de \path{src/app/}. Un directorio entre paréntesis organiza pantallas sin aparecer en la URL. Por ejemplo, \path{src/app/seguidor/(tabs)/inicio.tsx} se abre en \path{/seguidor/inicio}. El layout del seguidor conserva las pestañas en una pila de navegación y abre los detalles por encima de ellas.
+
+\begin{longtable}{@{}P{0.27\linewidth}P{0.68\linewidth}@{}}
+\toprule
+\textbf{Flujo} & \textbf{Rutas reales}\\
+\midrule\endhead
+Selección de rol (P01) & \path{/}. La raíz redirige según la sesión y el perfil cuando hay una cuenta abierta.\\
+Cuenta de estudiante & \path{/auth}, \path{/registro}, \path{/datos-personales}, \path{/datos-usuario}, \path{/editar-perfil}. Las pestañas son \path{/estudiante/inicio}, \path{/estudiante/seguidores} y \path{/estudiante/perfil}.\\
+Recuperación de PIN & \path{/rol/recuperar/solicitar}, \path{/rol/recuperar/revisa-correo}, \path{/rol/recuperar/nuevo-pin} y \path{/rol/recuperar/exito}.\\
+Preparar recorrido & \path{/permisos}, \path{/proteccion}, \path{/configuracion}, \path{/iniciar-recorrido} y \path{/seleccionar-destino}.\\
+Seguimiento del estudiante & \path{/recorrido} (E10), \path{/recorrido/cuenta-regresiva} (E11), \path{/recorrido/sos} (E12), \path{/recorrido/emergencia} (E13) y \path{/recorrido/llegada} (E14).\\
+Alta y vinculación familiar & \path{/familiar/acceso}, \path{/familiar/datos}, \path{/familiar/ubicacion} (S01--S03), \path{/familiar/vincular}, \path{/familiar/invitacion}, \path{/familiar/listo} (S04--S06) y \path{/seguir} para el enlace profundo.\\
+Seguimiento familiar & \path{/seguidor/inicio} (S07), \path{/seguidor/seguimiento} (S08), \path{/seguidor/alertas} (S09), \path{/seguidor/emergencia} (S11) y \path{/seguidor/perfil}. S10 corresponde al aviso Push, no a una ruta independiente.\\
+\bottomrule
+\end{longtable}
+
+\section{Backend y funciones}
+
+\subsection{Base de datos y seguridad}
+
+Row Level Security (RLS), o seguridad por fila, permite que la base de datos autorice cada registro según la identidad del solicitante. Así, abrir la pantalla de un recorrido y tener permiso para leer sus datos son comprobaciones distintas. En LleguéBien, la lectura de recorridos, ubicaciones y alertas del estudiante requiere un vínculo activo cuando quien consulta es un seguidor.
+
+\begin{longtable}{@{}P{0.34\linewidth}P{0.61\linewidth}@{}}
+\toprule
+\textbf{Tabla} & \textbf{Datos y regla de acceso}\\
+\midrule\endhead
+\path{perfiles} & Identificación, contacto, rol y demás datos de cuenta. La lectura y la escritura directas se limitan al perfil propio. El seguidor recibe datos básicos del estudiante vinculado por una función específica.\\
+\path{configuracion_sensores} & Número de sacudidas, espera para cancelar y datos del contacto de emergencia. El titular lee, crea y actualiza su configuración.\\
+\path{destinos_guardados} & Lugares del estudiante, coordenadas y destino por defecto. El titular consulta, crea, modifica y elimina sus destinos.\\
+\path{seguidores} & Invitaciones, código, vencimiento, estado y cuentas vinculadas. La lectura directa corresponde a las partes de la fila. La gestión directa corresponde al estudiante. La persona invitada acepta o rechaza por funciones específicas.\\
+\path{recorridos} & Origen, destino, ruta prevista, distancia, llegada estimada y estado. El titular escribe su recorrido. El titular y sus seguidores activos pueden leerlo.\\
+\path{recorrido_ubicaciones} & Muestras de GPS, precisión, posición espacial, validez y hora de captura. El dueño del recorrido puede escribirlas. Los seguidores activos del dueño pueden leerlas.\\
+\path{zonas_riesgo} & Áreas, nivel de riesgo y estado. La política de lectura permite ver las zonas activas.\\
+\path{alertas} & Tipo, modo, ubicación, estado y recuentos de envío. El titular gestiona alertas de su recorrido. Los seguidores activos pueden leerlas.\\
+\path{dispositivos_push} & Identificadores de entrega de Expo por usuario y dispositivo. Las operaciones directas del cliente se limitan a sus propias filas.\\
+\path{checkins_pasivos} & Pregunta de seguridad, motivo, presentación, respuesta, escalamiento y estado de envío. El dueño del recorrido puede leerla. El estudiante responde mediante una función y el monitor gestiona su despacho.\\
+\path{envios_alerta_push} y \path{envios_alerta_correo} & Reservas y estado de despacho por alerta y token o seguidor, respectivamente. RLS está habilitada sin políticas de acceso directo para clientes. Las operaciones son del servidor.\\
+\bottomrule
+\end{longtable}
+
+La base comprueba el usuario autenticado con \path{auth.uid()}. Las políticas de seguimiento consultadas en el catálogo usan \path{es_seguidor_activo_de} y \path{es_seguidor_de_recorrido}; la propiedad del trayecto se comprueba con \path{es_dueno_de_recorrido}. La instalación ya tiene un esquema base. Las migraciones de \path{docs/} amplían ese esquema y no reconstruyen por sí solas todas las tablas y políticas desde una base vacía.
+
+\subsection{Inteligencia espacial con PostGIS}
+
+Una coordenada de GPS indica un punto mediante longitud y latitud. El SRID 4326 identifica el sistema de referencia WGS 84 que usan esas coordenadas. El tipo \texttt{geography} permite medir sobre la superficie terrestre y obtener metros. GeoJSON describe puntos, líneas y áreas en texto estructurado para dibujarlos en el mapa.
+
+\begin{enumerate}
+  \item El servidor conserva \path{lat} y \path{lng}. Construye el punto geográfico con longitud primero y latitud después. Mantiene \path{geojson} para zonas y \path{ruta_geojson} para la ruta prevista.
+  \item \path{registrar_ubicacion_recorrido} compara la muestra con un punto válido anterior mediante \path{ST_Distance}. En la versión de Fase 3B, el filtro marca como inválidos los puntos con precisión reportada peor que 35 m, movimientos menores a 3 m frente al punto anterior o velocidades superiores a 120 m/s, ya sean reportadas por el dispositivo o calculadas entre muestras.
+  \item Une las posiciones válidas en orden de captura mediante \path{ST_MakeLine} y mide la línea con \path{ST_Length} sobre \texttt{geography}. \path{finalizar_recorrido} recalcula esa distancia para el resumen. La distancia medida depende de las muestras que el GPS haya podido registrar.
+  \item Usa \path{ST_Intersects} para comparar el punto con las zonas activas. El estudiante puede ver avisos locales de entrada. La parada en una zona de riesgo alto también aporta una condición al monitor de seguridad.
+\end{enumerate}
+
+\subsection{Funciones de base de datos (RPC)}
+
+Una RPC permite que la app pida a la base ejecutar una operación por su nombre. Una función puede validar y cambiar varios registros en la misma transacción, es decir, como una sola operación confirmada en conjunto. Algunas funciones se ejecutan con permisos del usuario (\texttt{SECURITY INVOKER}). Las que necesitan leer o actualizar información fuera del acceso directo del usuario, como aceptar una invitación, pueden ejecutarse con permisos del propietario de la función (\texttt{SECURITY DEFINER}) y comprobar dentro quién hace la solicitud y qué vínculo puede usar.
+
+\begin{longtable}{@{}P{0.48\linewidth}P{0.47\linewidth}@{}}
+\toprule
+\textbf{RPC por módulo} & \textbf{Responsabilidad}\\
+\midrule\endhead
+\path{registrar_ubicacion_recorrido}, \path{finalizar_recorrido} & Validar posiciones del trayecto, derivar distancia y estado espacial, y cerrar el recorrido con su resumen. El inicio crea la fila de recorrido desde \path{src/services/recorridos.ts}.\\
+\path{guardar_destino_usuario}, \path{establecer_destino_predeterminado} & Guardar o reutilizar un destino del titular y cambiar cuál aparece seleccionado por defecto.\\
+\path{activar_emergencia_recorrido}, \path{terminar_emergencia_recorrido} & Abrir una alerta y marcar el recorrido en emergencia, o terminar la alerta y devolver el trayecto a estado activo.\\
+\path{registrar_token_push}, \path{eliminar_token_push} & Registrar el destino de los avisos en el dispositivo y retirarlo al cerrar sesión.\\
+\path{marcar_checkin_presentado}, \path{responder_checkin_pasivo} & Registrar la presentación de la pregunta y confirmar que el estudiante está bien. Pedir ayuda desde el teléfono usa la activación de emergencia.\\
+\path{evaluar_checkins_pasivos}, \path{escalar_checkin_pasivo}, \path{reservar_envios_checkin} & Evaluar recorridos, escalar la pregunta vencida cuando persiste el motivo y reservar trabajo de envío. Son operaciones administrativas.\\
+\path{crear_invitacion_seguidor}, \path{obtener_invitacion_por_codigo} & Crear el código y mostrar una vista previa de la invitación pendiente y vigente.\\
+\path{aceptar_invitacion_seguidor}, \path{rechazar_invitacion_seguidor}, \path{revocar_seguidor} & Activar o rechazar el vínculo desde la cuenta seguidora, o retirarlo desde la cuenta estudiante.\\
+\path{listar_estudiantes_seguidos} & Devuelve a la cuenta seguidora nombre, teléfono, universidad y un resumen del recorrido actual y del último finalizado de sus vínculos activos. El identificador actual está en \path{recorrido_actual.id}.\\
+\path{reservar_destinos_alerta}, \path{reservar_correo_alerta} & Reservar envíos de alerta en segundo plano para que un reintento pueda distinguir entregas ya aceptadas de trabajo pendiente.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Edge Functions, correo y automatización}
+
+Las Edge Functions reciben solicitudes de la app o de un trabajo programado, verifican quién puede ejecutarlas y contactan servicios de entrega. La app llama a estas funciones para que las credenciales de correo y los privilegios administrativos permanezcan en el servidor.
+
+\begin{longtable}{@{}P{0.38\linewidth}P{0.57\linewidth}@{}}
+\toprule
+\textbf{Archivo en \path{supabase/functions/}} & \textbf{Responsabilidad}\\
+\midrule\endhead
+\path{enviar-alerta/index.ts} & Valida la sesión y la propiedad de la alerta, o comprueba la llamada interna del monitor. Busca seguidores activos y despacha en paralelo por Expo Push y correo cuando hay datos de entrega. El Push envía \path{alerta_id} y \path{recorrido_id} para abrir S11.\\
+\path{enviar-invitacion-seguidor/index.ts} & Valida la sesión del estudiante y que la invitación sea propia, pendiente y vigente. Envía el código y el enlace de vinculación por correo. El reenvío desde la app es una acción explícita.\\
+\path{monitor-recorridos-pasivos/index.ts} & Evalúa condiciones, reserva preguntas o alertas pendientes y envía «¿Estás bien?» a los dispositivos del estudiante. Cuando ya hay una emergencia escalada, llama a \path{enviar-alerta} y registra el resultado del intento.\\
+\path{_shared/correoSmtp.ts} & Módulo compartido que valida el correo, escapa texto para HTML y envía versiones de texto y HTML con Nodemailer. Exige TLS, que cifra la conexión con el servidor SMTP.\\
+\bottomrule
+\end{longtable}
+
+\textbf{Control de duplicados.} En Push, la reserva identifica cada par alerta--token. Un ticket aceptado por Expo marca ese destino como atendido. La aceptación describe el resultado del servicio de envío. En correo de emergencia, la reserva identifica cada par alerta--seguidor. Solo se reabre ante un fallo que indica que no se envió. Si el resultado es incierto, la reserva evita un segundo correo automático. La invitación puede reenviarse a petición del estudiante.
+
+\textbf{Automatización.} \path{pg_cron} programa tareas dentro de PostgreSQL. \path{pg_net} permite hacer solicitudes HTTP desde la base y Vault almacena el secreto que usa ese trabajo. Al final de la migración 3B hay un ejemplo comentado para evaluar cada segundo y ejecutar el despacho cada diez segundos. Aplicar el archivo crea las funciones y tablas. Habilitar los trabajos y comprobar su ejecución son pasos de operación del entorno.
+
+\subsection{Tiempo real}
+
+La publicación \path{supabase_realtime} habilita los cambios de \path{recorridos}, \path{recorrido_ubicaciones}, \path{alertas} y \path{seguidores} para el panel, el historial y el mapa del seguidor. También incluye \path{checkins_pasivos} para que el estudiante reciba cambios en su pregunta de seguridad.
+
+\path{src/hooks/useConsultaSeguidor.ts} usa los eventos como aviso para volver a leer con la sesión del seguidor y sus permisos. También refresca al enfocar la pantalla, al volver a la app y cada 20 segundos mientras está en primer plano. \path{src/services/seguimientoFamiliar.ts} lee las posiciones nuevas por identificador y las ordena por hora de captura. Así, una muestra que llega tarde se dibuja donde corresponde en el rastro. El mapa distingue las ubicaciones que ha recibido. El tiempo de actualización depende de la señal GPS y de la conexión.
+
+\section{Flujos de principio a fin}
+
+\subsection{Autenticación y roles}
+
+\begin{enumerate}
+  \item En P01, el estudiante usa un correo que termina en \texttt{@unipacifico.edu.co} y un PIN de seis dígitos. El familiar usa cualquier correo válido y un PIN de seis dígitos. En acceso familiar, el mismo formulario permite entrar o crear la cuenta. Si debe confirmar el correo, vuelve a iniciar sesión después de hacerlo.
+  \item Supabase Auth verifica el acceso. La aplicación lee \path{perfiles} para determinar el rol y completar los datos faltantes. Una cuenta existente conserva su rol. La recuperación del PIN usa el correo de Auth y vuelve a la app por \path{/rol/recuperar/nuevo-pin}.
+  \item El cliente guarda la sesión en AsyncStorage. \path{src/services/supabase.ts} configura la renovación de credenciales y en móvil la reanuda al volver al primer plano. \path{SesionContext.tsx} carga el perfil y la pantalla inicial dirige a la cuenta correspondiente.
+\end{enumerate}
+
+\subsection{Vinculación estudiante--seguidor}
+
+\begin{enumerate}
+  \item Desde Seguidores, el estudiante escribe un nombre o parentesco y crea una invitación. El servidor genera un código alfanumérico de seis caracteres con vigencia de 24 horas.
+  \item Si se proporcionó un correo, \path{enviar-invitacion-seguidor} envía el código y un enlace del tipo \nolinkurl{lleguebien01://seguir?codigo=...}. Un enlace profundo abre una pantalla específica del teléfono. El estudiante también puede copiar el código o compartir el enlace desde la app.
+  \item El familiar ingresa el código o abre el enlace. La app conserva la invitación mientras se completa el registro. El familiar revisa el nombre y acepta o rechaza.
+  \item Al aceptar, el servidor registra la cuenta seguidora, activa el vínculo y deja el código fuera de las invitaciones pendientes. La app muestra al estudiante en S07. Si el estudiante revoca el vínculo, las lecturas posteriores dejan de estar autorizadas.
+\end{enumerate}
+
+\subsection{Ciclo de un recorrido normal}
+
+\begin{enumerate}
+  \item El estudiante elige un destino guardado o busca y ajusta un punto en el mapa. Puede guardarlo y dejarlo como predeterminado. Antes de comenzar, la app comprueba GPS activo, permiso en primer plano, red y una posición de salida. Mapbox proporciona la ruta peatonal y su duración estimada cuando tiene respuesta.
+  \item La app crea el recorrido en Supabase y abre E10. El permiso de ubicación en segundo plano permite seguir enviando puntos cuando la app deja de estar visible. La navegación limita la salida accidental mientras hay seguimiento activo.
+  \item La app toma muestras de GPS. En una interrupción, conserva las muestras pendientes en SQLite y vuelve a enviarlas al recuperar red. El seguidor toca «Ver en el mapa» en S07 para abrir S08 y consultar la última ubicación recibida y el rastro.
+  \item Al pulsar «Ya llegué», la app solicita el cierre al servidor. El resumen E14 muestra hora, duración y distancia registrada. Si el cierre falla por falta de conexión, el estudiante puede reintentarlo. El seguidor ve el cambio de estado y puede consultar la llegada en el historial.
+\end{enumerate}
+
+\subsection{Protocolo de emergencia y vigilancia pasiva}
+
+\begin{enumerate}
+  \item En primer plano, las sacudidas que cumplen el umbral configurado abren E11. El estudiante puede cancelar la cuenta regresiva o elegir «Activar en silencio». El SOS manual (E12) pide elegir modo y mantener pulsado tres segundos. La acción «SOS Silencioso» de la notificación persistente abre E12 con ese modo seleccionado y mantiene la confirmación por pulsación.
+  \item En E13, el modo sonoro usa alarma local en bucle y vibración. El modo silencioso conserva el aviso y el seguimiento sin alarma audible. Si el teléfono está sin red, guarda la activación para sincronizarla.
+  \item El monitor puede iniciar «¿Estás bien?» tras más de cuatro minutos sin ubicación, tres minutos de parada en zona de riesgo alto o quince minutos de retraso sobre la llegada estimada. El estudiante puede confirmar que está bien o pedir ayuda. Si la causa persiste sin respuesta, el servidor puede escalar en modo silencioso al vencer 60 segundos desde la presentación registrada o 90 desde la creación si no hay presentación registrada. Si el motivo desaparece antes de escalar, el monitor cancela la pregunta.
+  \item Un seguidor vinculado abre S11 desde el Push (S10), la tarjeta roja de S07 o una fila de S09. El detalle puede resolver la alerta activa a partir del recorrido o abrir una alerta concreta. Consulta la última posición y ofrece «Llamar» si existe teléfono y «Cómo llegar» si hay coordenadas.
+  \item El estudiante puede terminar la emergencia y luego continuar el recorrido o cerrarlo. La alerta histórica queda consultable desde S09 mientras la cuenta seguidora conserve acceso.
+\end{enumerate}
+
+\section{Decisiones técnicas}
+
+\begin{tcolorbox}[title={Mapbox para el mapa y el trayecto}]
+El repositorio reúne el mapa, las rutas peatonales y la búsqueda en un mismo proveedor. La integración permite dibujar líneas, pines y polígonos con datos GeoJSON tanto en el recorrido como en el selector de destino y el mapa del seguidor. Esa combinación explica el uso de \path{@rnmapbox/maps} como componente del mapa, frente a integrar por separado un mapa nativo de Google y los servicios de ruta y búsqueda. «Cómo llegar» sí puede abrir Google Maps como aplicación externa.
+\end{tcolorbox}
+
+\begin{tcolorbox}[title={Compilación de desarrollo con los módulos de la app}]
+Expo Go incluye un conjunto fijo de módulos nativos. Para probar la integración con Mapbox y las capacidades de ubicación en segundo plano, audio y notificaciones, el equipo instala un Development Build con \path{expo-dev-client}. La generación nativa continua (CNG) construye \path{android/} e \path{ios/} a partir de \path{app.json}, \path{app.config.js} y sus complementos. Los cambios nativos se expresan allí y se aplica \texttt{prebuild} en el entorno de compilación.
+\end{tcolorbox}
+
+\begin{tcolorbox}[title={Medición y validación en PostGIS}]
+Aplicar una regla común en el servidor hace que la distancia final y las zonas tengan el mismo criterio en los dos teléfonos. También permite ordenar puntos que llegan tarde por su hora de captura y calcular la distancia sobre el rastro válido. El teléfono se ocupa de captar, guardar y dibujar. La hora estimada y la ruta prevista describen el trayecto sugerido, mientras que la distancia real se deriva de las posiciones registradas.
+\end{tcolorbox}
+
+\begin{tcolorbox}[title={Cola de eventos persistente con prioridad}]
+FIFO significa «primero en entrar, primero en salir». En LleguéBien se conserva ese orden dentro de cada prioridad. Los eventos de emergencia se procesan antes que las muestras de GPS. SQLite conserva la cola aunque la app se reinicie. El servicio limita reintentos y evita vaciados simultáneos. La idempotencia hace que reenviar la misma acción tenga el efecto de aplicarla una vez. \path{client_event_id} identifica la operación y \path{captured_at} conserva el instante real de la muestra.
+\end{tcolorbox}
+
+\begin{tcolorbox}[title={Distintas formas de pedir ayuda}]
+El modo silencioso permite pedir ayuda de forma discreta. El acelerómetro usado por la app opera en primer plano. La notificación persistente da acceso al SOS cuando la app no está visible y el monitor analiza señales que sí conoce el servidor. La alarma local usa volumen interno máximo y se reproduce en bucle. El volumen físico depende del teléfono y de sus ajustes. Los avisos remotos requieren que el evento llegue al servidor y que el destinatario tenga un canal de entrega disponible.
+\end{tcolorbox}
+
+\begin{tcolorbox}[title={Correo operativo separado de la cuenta}]
+Las invitaciones y los avisos de emergencia pertenecen al flujo de acompañamiento. Las Edge Functions usan Gmail SMTP desde el helper compartido y mantienen las credenciales del remitente en el servidor. Supabase Auth conserva su propio flujo de autenticación y recuperación de PIN. Configurar el SMTP de estas funciones afecta el correo operativo de la app.
+\end{tcolorbox}
+
+\section{Entorno de desarrollo, verificación y despliegue}
+
+\subsection{Herramientas y variables}
+
+El flujo Android automatizado usa Node.js 22, Java 17, Android SDK y Gradle. Para trabajar desde la terminal, usa npm con el archivo de bloqueo del repositorio. EAS CLI permite preparar un Development Build y la CLI de Supabase permite desplegar funciones con acceso autorizado al proyecto.
+
+\begin{longtable}{@{}P{0.44\linewidth}P{0.51\linewidth}@{}}
+\toprule
+\textbf{Variable o configuración} & \textbf{Ubicación y propósito}\\
+\midrule\endhead
+\path{EXPO_PUBLIC_SUPABASE_URL} & Cliente. URL del proyecto con el que se comunica la app.\\
+\path{EXPO_PUBLIC_SUPABASE_ANON_KEY} & Cliente. Clave pública de acceso inicial a Supabase. Las solicitudes del usuario llevan su sesión y la base aplica las políticas de acceso.\\
+\path{EXPO_PUBLIC_MAPBOX_TOKEN} & Cliente. Token público para cartografía, rutas y búsqueda.\\
+\path{RNMAPBOX_MAPS_DOWNLOAD_TOKEN} & Entorno de compilación nativa, como EAS o GitHub Actions. Autoriza la descarga de los componentes nativos de Mapbox.\\
+\path{GOOGLE_SERVICES_JSON} y \path{GOOGLE_SERVICES_JSON_B64} & \path{app.config.js} usa la primera como ruta al archivo de Firebase para Android. GitHub Actions decodifica la segunda como secreto de CI y le pasa la ruta. El APK puede compilarse sin ese ajuste. La entrega Push mediante Firebase Cloud Messaging requiere configurarlo.\\
+\path{SUPABASE_URL}, \path{SUPABASE_ANON_KEY} y \path{SUPABASE_SERVICE_ROLE_KEY} & Variables del entorno de Edge Functions. Identifican el proyecto y permiten crear clientes con la sesión del usuario o con privilegios administrativos, según la operación. La clave privilegiada permanece en el servidor.\\
+\path{SMTP_HOST}, \path{SMTP_PORT}, \path{SMTP_USER}, \path{SMTP_PASS}, \path{SMTP_FROM} & Secretos de Supabase para servidor, puerto, cuenta, autenticación y remitente del correo operativo. Para Gmail, el repositorio indica el puerto 465.\\
+\path{CRON_SECRET} & Secreto compartido del monitor para validar la cabecera \path{x-cron-secret}. El ejemplo SQL lee la copia de Vault con el nombre \path{monitor_cron_secret}.\\
+\bottomrule
+\end{longtable}
+
+Las variables con prefijo \path{EXPO_PUBLIC_*} terminan en el código distribuido al teléfono. Coloca en ellas solo datos previstos para el cliente. En GitHub Actions, los valores se cargan con los nombres que aparecen en \path{.github/workflows/release-apk.yml}.
+
+\subsection{Ejecución y verificación}
+
+Ejecuta desde la raíz del repositorio. Genera el Development Build antes de la primera prueba en Android y vuelve a generarlo si cambian dependencias o ajustes nativos.
+
+\begin{lstlisting}
+npm install
+npx eas-cli@latest build --profile development --platform android
+npx expo start --dev-client
+\end{lstlisting}
+
+Con el APK de desarrollo instalado, abre la app y conéctala a Metro. Para revisar tipos, dependencias y generación del paquete JavaScript de Android, usa los comandos siguientes. La exportación de Expo genera el paquete en \path{dist/}. La compilación del APK se explica en el apartado de distribución.
+
+\begin{lstlisting}
+npx tsc --noEmit
+npx expo-doctor
+npx expo export --platform android
+node --test --test-isolation=none tests/navegacion-seguidor.test.cjs
+\end{lstlisting}
+
+La prueba existente cubre rutas, parámetros inválidos, roles y el procesamiento de toques de notificaciones. Para comprobar ubicación real, pantalla bloqueada y avisos de extremo a extremo, vincula dos cuentas en dispositivos con la app instalada. Prueba también un corte de conexión y su recuperación. \path{package.json} declara el script \texttt{lint} mediante \texttt{expo lint}. El repositorio carece de la configuración de ESLint para usarlo en esta verificación.
+
+\subsection{Preparación de la base y despliegue de funciones}
+
+Aplica estas migraciones, en orden, sobre una instalación que ya tenga el esquema base de LleguéBien y PostGIS. Los archivos están en \path{docs/} y se pueden revisar y ejecutar desde SQL Editor. El archivo semilla carga ejemplos de zonas de riesgo.
+
+\begin{enumerate}
+  \item \path{migration-fase2-postgis-rpc.sql}
+  \item \path{migration-fase2-5-destinos.sql}
+  \item \path{migration-fase3a-emergencias-fifo.sql}
+  \item \path{migration-fase3b-monitor-pasivo.sql}
+  \item \path{migration-fase4-rol-seguidor.sql}
+  \item Datos de prueba opcionales en \path{seed-zonas-riesgo.sql}.
+\end{enumerate}
+
+Sustituye \texttt{REF-DEL-PROYECTO} por la referencia del entorno al que tienes acceso. Configura los secretos SMTP y del monitor antes de probar los envíos. El trabajo HTTP del ejemplo de Fase 3B llama al monitor con la cabecera del secreto. Para ese flujo, el monitor usa \path{--no-verify-jwt} en la pasarela y comprueba la autorización en su código. JWT es el formato de la credencial digital que identifica una sesión. Las otras dos funciones conservan la verificación JWT de su despliegue. \href{https://supabase.com/docs/reference/cli/supabase-functions-deploy}{Referencia del comando de despliegue de Supabase}.
+
+\begin{lstlisting}
+npx supabase functions deploy enviar-invitacion-seguidor \
+  --project-ref REF-DEL-PROYECTO
+npx supabase functions deploy enviar-alerta \
+  --project-ref REF-DEL-PROYECTO
+npx supabase functions deploy monitor-recorridos-pasivos \
+  --project-ref REF-DEL-PROYECTO --no-verify-jwt
+\end{lstlisting}
+
+En el entorno consultado, las tres funciones figuran activas y los trabajos \path{evaluar-checkins-pasivos} y \path{monitor-recorridos-pasivos} están habilitados. La consulta de catálogo verifica su configuración. El resultado de una entrega se comprueba con los registros de ejecución y una prueba con dispositivos vinculados.
+
+\subsection{APK, perfiles de EAS y Releases}
+
+\path{eas.json} define \texttt{development} para un APK interno con cliente de desarrollo, \texttt{preview} para un APK interno independiente y \texttt{production} para un Android App Bundle con incremento automático. La fuente de versiones de EAS es remota. \path{app.json} declara la versión local \texttt{1.0.0}. En CI, el workflow extrae la versión del tag cuando coincide con el formato esperado y toma el número de ejecución para \texttt{versionCode}.
+
+En GitHub, \path{.github/workflows/release-apk.yml} se activa con tags que empiezan por \texttt{v}. También puede ejecutarse manualmente para elegir \texttt{preview} o \texttt{development}. Genera Android con Expo y compila con Gradle. El perfil de distribución usa \texttt{assembleRelease}, arquitectura \path{arm64-v8a}, reducción de código con R8 y reducción de recursos. El perfil de desarrollo usa \texttt{assembleDebug}. Una ejecución por tag publica la release de esa versión y el flujo actualiza la release rodante \path{latest-apk}.
+
+Para reproducir la compilación de distribución en una copia de trabajo con Android SDK y las variables de compilación configuradas, usa los comandos siguientes. La opción \path{--clean} regenera el directorio nativo.
+
+\begin{lstlisting}
+npx expo prebuild --platform android --clean
+cd android
+./gradlew assembleRelease
+\end{lstlisting}
+
+El APK generado queda en \path{android/app/build/outputs/apk/release/app-release.apk}. Para distribuirlo al equipo, usa el artefacto de la release del tag que quieras compartir.
+
+\end{document}

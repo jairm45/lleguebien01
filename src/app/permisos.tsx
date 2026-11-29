@@ -24,7 +24,6 @@ export default function PermisosScreen() {
   const insets = useSafeAreaInsets();
   const [ubicacion, setUbicacion] = useState(true);
   const [notificaciones, setNotificaciones] = useState(true);
-  const [movimiento, setMovimiento] = useState(true);
 
   const pedirPermisos = async () => {
     // 1. Ubicación en dos pasos: primer plano y luego segundo plano.
@@ -102,6 +101,7 @@ export default function PermisosScreen() {
               </Text>
             </View>
             <Switch
+              accessibilityLabel="Solicitar permiso de ubicación"
               trackColor={{ false: "#D9DDEF", true: "#1ABC9C" }}
               thumbColor="#FFF"
               onValueChange={setUbicacion}
@@ -122,30 +122,11 @@ export default function PermisosScreen() {
               </Text>
             </View>
             <Switch
+              accessibilityLabel="Solicitar permiso de notificaciones"
               trackColor={{ false: "#D9DDEF", true: "#1ABC9C" }}
               thumbColor="#FFF"
               onValueChange={setNotificaciones}
               value={notificaciones}
-            />
-          </View>
-
-          <View style={styles.card}>
-            <View
-              style={[styles.iconContainer, { backgroundColor: "#FFF3DF" }]}
-            >
-              <MaterialCommunityIcons name="run" size={24} color="#F5A623" />
-            </View>
-            <View style={styles.cardText}>
-              <Text style={styles.cardTitle}>Movimiento</Text>
-              <Text style={styles.cardDescription}>
-                Para detectar cuando agitas el teléfono.
-              </Text>
-            </View>
-            <Switch
-              trackColor={{ false: "#D9DDEF", true: "#1ABC9C" }}
-              thumbColor="#FFF"
-              onValueChange={setMovimiento}
-              value={movimiento}
             />
           </View>
 
@@ -165,7 +146,7 @@ export default function PermisosScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
         <TouchableOpacity style={styles.button} onPress={pedirPermisos}>
           <MaterialCommunityIcons name="check" size={20} color="#FFF" />
-          <Text style={styles.buttonText}>Permitir todo</Text>
+          <Text style={styles.buttonText}>Continuar</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={omitir}>
           <Text style={styles.skipText}>Ahora no</Text>

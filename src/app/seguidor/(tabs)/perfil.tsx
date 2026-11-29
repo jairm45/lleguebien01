@@ -64,7 +64,7 @@ export default function Perfil() {
     { etiqueta: "Teléfono", icono: "phone-outline", valor: perfil?.telefono },
     { etiqueta: "País", icono: "earth", valor: perfil?.pais },
     { etiqueta: "Ciudad", icono: "map-marker-outline", valor: perfil?.ciudad },
-    { etiqueta: "Universidad", icono: "school-outline", valor: perfil?.universidad },
+    { etiqueta: "Parentesco", icono: "account-heart-outline", valor: perfil?.parentesco },
     { etiqueta: "Dirección", icono: "home-outline", valor: perfil?.direccion },
   ];
 
@@ -115,6 +115,13 @@ export default function Perfil() {
           </View>
 
           <Aviso mensaje={error} />
+          <Boton
+            secundario
+            titulo="Editar perfil"
+            icono="pencil-outline"
+            desactivado={ocupado}
+            accion={() => router.push("/seguidor/editar-perfil")}
+          />
           <Pressable
             accessibilityRole="button"
             disabled={ocupado}

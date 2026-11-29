@@ -4,9 +4,11 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { MotivoCheckin } from "../../services/recorridos";
 import { styles } from "../../styles/CheckinStyles";
@@ -52,6 +54,7 @@ export function ModalCheckinSeguridad({
   onEstoyBien,
   onNecesitoAyuda,
 }: Props) {
+  const insets = useSafeAreaInsets();
   const [ahora, setAhora] = useState(() => Date.now());
 
   useEffect(() => {
@@ -92,10 +95,22 @@ export function ModalCheckinSeguridad({
       transparent
       animationType="fade"
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={() => undefined}
     >
-      <View style={styles.overlay}>
-        <View style={styles.card}>
+      <ScrollView
+        style={styles.overlay}
+        contentContainerStyle={[
+          styles.overlayContent,
+          {
+            paddingTop: insets.top + 20,
+            paddingBottom: insets.bottom + 20,
+            paddingLeft: insets.left + 20,
+            paddingRight: insets.right + 20,
+          },
+        ]}
+      >
+        <View style={styles.card} accessibilityViewIsModal>
           <View style={styles.iconCircle}>
             <MaterialCommunityIcons
               name="shield-alert-outline"
@@ -104,7 +119,7 @@ export function ModalCheckinSeguridad({
             />
           </View>
 
-          <Text style={styles.title}>¿Estás bien?</Text>
+          <Text accessibilityRole="header" style={styles.title}>¿Estás bien?</Text>
 
           <Text style={styles.subtitle}>
             {!desde && restantes > 0
@@ -140,15 +155,15 @@ export function ModalCheckinSeguridad({
               ]}
             >
               {enviando ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color="#1A1E3C" size="small" />
               ) : (
                 <MaterialCommunityIcons
                   name="check-circle-outline"
                   size={22}
-                  color="#FFFFFF"
+                  color="#1A1E3C"
                 />
               )}
-              <Text style={styles.buttonText}>Sí, estoy bien</Text>
+              <Text style={[styles.buttonText, styles.buttonBienText]}>Sí, estoy bien</Text>
             </Pressable>
 
             <Pressable
@@ -180,7 +195,7 @@ export function ModalCheckinSeguridad({
             ubicación registrada.
           </Text>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }

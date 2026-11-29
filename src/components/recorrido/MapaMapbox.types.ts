@@ -10,6 +10,7 @@ export type MapaMapboxProps = {
   vistaFamiliar?: "seguimiento" | "emergencia";
   encuadre?: number;
   pulsar?: boolean;
+  espacioInferior?: number;
   centroInicial: Coordenada;
   ubicacionActual: PosicionRecorrido | null;
   red: boolean;

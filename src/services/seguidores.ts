@@ -1,3 +1,4 @@
+import { errorConsultaSeguidor } from "./accesoSeguidor";
 import { supabase } from "./supabase";
 
 export type EstadoSeguidor = "pendiente" | "activo" | "rechazado";
@@ -74,8 +75,9 @@ export type EstudianteSeguido = {
   ultimo_recorrido_finalizado: { id: string; finalizado_en: string | null; destino_nombre: string | null } | null;
 };
 export async function estudiantesSeguidos(): Promise<EstudianteSeguido[]> {
-  const { data, error } = await supabase.rpc("listar_estudiantes_seguidos");
-  if (error) throw new Error("No se pudieron cargar tus estudiantes.");
+  const respuesta = await supabase.rpc("listar_estudiantes_seguidos");
+  if (respuesta.error) throw errorConsultaSeguidor("No se pudieron cargar tus estudiantes.", respuesta);
+  const { data } = respuesta;
   return ((data ?? []) as EstudianteSeguido[]).map(e => ({ ...e, nombre_completo: e.nombre_completo?.trim() || "Estudiante" }));
 }
 

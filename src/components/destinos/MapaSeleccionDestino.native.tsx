@@ -21,6 +21,7 @@ export function MapaSeleccionDestino({
   paddingInferior,
   onPressMapa,
   onDragEnd,
+  onMoverMapa,
 }: MapaSeleccionDestinoProps) {
   const centerCoordinate = useMemo<[number, number] | undefined>(() => {
     if (!centroSolicitado) return undefined;
@@ -46,6 +47,9 @@ export function MapaSeleccionDestino({
       scaleBarEnabled={false}
       logoPosition={{ top: 110, left: 12 }}
       attributionPosition={{ top: 110, right: 12 }}
+      onCameraChanged={(evento) => {
+        if (evento.gestures.isGestureActive) onMoverMapa();
+      }}
       onPress={(feature) => {
         const [longitude, latitude] = feature.geometry.coordinates;
 
@@ -71,7 +75,7 @@ export function MapaSeleccionDestino({
         minDisplacement={3}
       />
 
-      <PointAnnotation
+      {marcador && <PointAnnotation
         id="destino-seleccionado"
         coordinate={[marcador.longitude, marcador.latitude]}
         anchor={{ x: 0.5, y: 1 }}
@@ -91,7 +95,7 @@ export function MapaSeleccionDestino({
             color="#E5484D"
           />
         </View>
-      </PointAnnotation>
+      </PointAnnotation>}
     </MapView>
   );
 }
